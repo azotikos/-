@@ -1754,6 +1754,17 @@
       );
     }
 
+    function safeParseJsonText(text) {
+      if (!text || typeof text !== 'string') return null;
+      const trimmed = text.trim();
+      if (!trimmed) return null;
+      try {
+        return JSON.parse(trimmed);
+      } catch {
+        return null;
+      }
+    }
+
     let pushQueue = Promise.resolve();
 
     function pushToGas() {
@@ -1773,20 +1784,30 @@
         try {
           const res = await fetch(GAS_WEB_APP_URL.trim(), {
             method: 'POST',
+            redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify({ payload: snapshot })
           });
-          const json = await res.json();
-          if (json && json.ok) {
-            if (json.payload) {
-              applySnapshotPayload(json.payload);
-              renderCategoryFilterChips();
-              renderShelves();
-            }
-            setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
-          } else {
+          const rawText = await res.text();
+          const json = safeParseJsonText(rawText);
+
+          if (json && json.ok === false) {
             setSyncStatus('同期エラー');
+            return;
           }
+
+          if (json && json.payload) {
+            applySnapshotPayload(json.payload);
+            renderCategoryFilterChips();
+            renderShelves();
+          }
+
+          if (!res.ok && !json) {
+            setSyncStatus('同期エラー');
+            return;
+          }
+
+          setSyncStatus(json && json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
         } catch {
           setSyncStatus('オフライン／通信エラー');
         }
@@ -1803,9 +1824,14 @@
 
       setSyncStatus('読み込み中...');
       try {
-        const res = await fetch(GAS_WEB_APP_URL.trim(), { method: 'GET' });
-        const json = await res.json();
-        if (!json || !json.ok) {
+        const res = await fetch(GAS_WEB_APP_URL.trim(), {
+          method: 'GET',
+          redirect: 'follow'
+        });
+        const rawText = await res.text();
+        const json = safeParseJsonText(rawText);
+
+        if (!json || json.ok === false) {
           setSyncStatus('読み込みエラー');
           return;
         }
