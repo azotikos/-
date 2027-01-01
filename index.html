@@ -51,6 +51,22 @@
       padding: 6px 10px;
     }
 
+    .edit-session-badge {
+      font-size: 0.78rem;
+      font-weight: 800;
+      border-radius: 6px;
+      padding: 6px 10px;
+      border: 1px solid #8a6448;
+      background: #2f2016;
+      color: #d7c4b2;
+    }
+
+    .edit-session-badge.is-unlocked {
+      background: #14532d;
+      border-color: #4ade80;
+      color: #dcfce7;
+    }
+
     .btn {
       padding: 8px 14px;
       border: none;
@@ -666,6 +682,10 @@
       display: flex;
     }
 
+    .modal-backdrop.is-topmost {
+      z-index: 200;
+    }
+
     .modal {
       width: 100%;
       max-width: 680px;
@@ -1082,7 +1102,8 @@
     }
 
     .field input[type="text"],
-    .field input[type="number"] {
+    .field input[type="number"],
+    .field input[type="password"] {
       padding: 9px 11px;
       border-radius: 6px;
       border: 1px solid #7c583e;
@@ -1090,6 +1111,13 @@
       color: #fff;
       font-size: 0.92rem;
       font-family: inherit;
+    }
+
+    .auth-error-msg {
+      color: #fca5a5;
+      font-size: 0.82rem;
+      font-weight: bold;
+      min-height: 1.1em;
     }
 
     .field input[type="file"] {
@@ -1158,10 +1186,35 @@
   <div class="header-bar">
     <h1>本棚</h1>
     <div class="toolbar">
+      <span class="edit-session-badge" id="editSessionBadge">編集ロック中</span>
+      <button type="button" id="toggleEditSessionBtn" class="btn btn-secondary">編集解除（1時間）</button>
       <span class="sync-status" id="syncStatusText">ローカル表示</span>
       <button type="button" id="syncNowBtn" class="btn btn-secondary">更新</button>
       <button type="button" id="openAddItemBtn" class="btn btn-primary">＋ 本を追加</button>
       <button type="button" id="openSettingsBtn" class="btn btn-icon-gear" aria-label="設定" title="設定">⚙️</button>
+    </div>
+  </div>
+
+  <!-- パスワード入力モーダル（1時間編集し放題） -->
+  <div class="modal-backdrop is-topmost" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal modal--compact dark-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="authModalTitle">編集ロック解除（1時間）</h2>
+        <button type="button" class="close-btn" id="closeAuthModalBtn" aria-label="閉じる">×</button>
+      </div>
+      <form id="authForm" class="form-stack">
+        <div class="field">
+          <label for="authPasscodeInput">パスワードを入力すると1時間編集できます</label>
+          <input type="password" id="authPasscodeInput" inputmode="numeric" autocomplete="current-password" placeholder="パスワード" required>
+          <span class="auth-error-msg" id="authErrorMsg"></span>
+        </div>
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" id="cancelAuthModalBtn" class="btn btn-secondary">キャンセル</button>
+            <button type="submit" class="btn btn-primary">1時間解除する</button>
+          </div>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1396,10 +1449,116 @@
   <script>
     // ここにGASのウェブアプリURL（.../exec）を貼り付けてください
     const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbywAnaZyIRJGd01QPSvPTgy5tZZKlD5-NCBKz7wGB_RwZwXVZrfDYXwN0JsfkcxxgPN2A/exec';
+    const EDIT_PASSCODE = '2580';
+    const EDIT_SESSION_DURATION_MS = 60 * 60 * 1000; // 1時間
+    const UNLOCK_UNTIL_STORAGE_KEY = 'manga_spine_shelf_v13_unlock_until';
 
     const ITEMS_STORAGE_KEY = 'manga_spine_shelf_v13_items';
     const CATEGORIES_STORAGE_KEY = 'manga_spine_shelf_v13_categories';
     const COLORS_STORAGE_KEY = 'manga_spine_shelf_v13_colors';
+
+    const editSessionBadge = document.getElementById('editSessionBadge');
+    const toggleEditSessionBtn = document.getElementById('toggleEditSessionBtn');
+    const authModal = document.getElementById('authModal');
+    const authForm = document.getElementById('authForm');
+    const authPasscodeInput = document.getElementById('authPasscodeInput');
+    const authErrorMsg = document.getElementById('authErrorMsg');
+    let pendingAuthCallback = null;
+
+    function getUnlockUntil() {
+      try {
+        const raw = localStorage.getItem(UNLOCK_UNTIL_STORAGE_KEY);
+        const num = Number(raw || 0);
+        return Number.isFinite(num) ? num : 0;
+      } catch {
+        return 0;
+      }
+    }
+
+    function setUnlockUntil(ts) {
+      try {
+        if (ts > 0) {
+          localStorage.setItem(UNLOCK_UNTIL_STORAGE_KEY, String(ts));
+        } else {
+          localStorage.removeItem(UNLOCK_UNTIL_STORAGE_KEY);
+        }
+      } catch {}
+    }
+
+    function isEditUnlocked() {
+      return Date.now() < getUnlockUntil();
+    }
+
+    function updateEditSessionUI() {
+      const until = getUnlockUntil();
+      const remainingMs = until - Date.now();
+      if (remainingMs > 0) {
+        const mins = Math.max(1, Math.ceil(remainingMs / 60000));
+        editSessionBadge.textContent = `編集解除中（残り約${mins}分）`;
+        editSessionBadge.classList.add('is-unlocked');
+        toggleEditSessionBtn.textContent = 'ロックする';
+      } else {
+        if (until > 0) setUnlockUntil(0);
+        editSessionBadge.textContent = '編集ロック中';
+        editSessionBadge.classList.remove('is-unlocked');
+        toggleEditSessionBtn.textContent = '編集解除（1時間）';
+      }
+    }
+
+    function openAuthModal(onSuccess) {
+      pendingAuthCallback = typeof onSuccess === 'function' ? onSuccess : null;
+      authErrorMsg.textContent = '';
+      authPasscodeInput.value = '';
+      authModal.classList.add('is-open');
+      authPasscodeInput.focus();
+    }
+
+    function closeAuthModal() {
+      authModal.classList.remove('is-open');
+      authErrorMsg.textContent = '';
+      pendingAuthCallback = null;
+    }
+
+    function requireEditAccess(onGranted) {
+      if (isEditUnlocked()) {
+        updateEditSessionUI();
+        onGranted();
+        return;
+      }
+      openAuthModal(onGranted);
+    }
+
+    authForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const entered = authPasscodeInput.value.trim();
+      if (entered !== EDIT_PASSCODE) {
+        authErrorMsg.textContent = 'パスワードが違います';
+        authPasscodeInput.select();
+        return;
+      }
+      setUnlockUntil(Date.now() + EDIT_SESSION_DURATION_MS);
+      updateEditSessionUI();
+      const cb = pendingAuthCallback;
+      closeAuthModal();
+      if (cb) cb();
+    });
+
+    document.getElementById('closeAuthModalBtn').addEventListener('click', closeAuthModal);
+    document.getElementById('cancelAuthModalBtn').addEventListener('click', closeAuthModal);
+    authModal.addEventListener('click', (e) => {
+      if (e.target === authModal) closeAuthModal();
+    });
+
+    toggleEditSessionBtn.addEventListener('click', () => {
+      if (isEditUnlocked()) {
+        setUnlockUntil(0);
+        updateEditSessionUI();
+      } else {
+        openAuthModal(null);
+      }
+    });
+
+    setInterval(updateEditSessionUI, 15000);
 
     const DEFAULT_CATEGORIES = [
       'ファンタジー',
@@ -1531,13 +1690,15 @@
         btn.appendChild(check);
 
         btn.addEventListener('click', () => {
-          containerEl.querySelectorAll('.color-swatch-btn').forEach((b) => {
-            const active = b.dataset.colorValue === optInfo.value;
-            b.classList.toggle('is-selected', active);
-            const ch = b.querySelector('.color-swatch-check');
-            if (ch) ch.textContent = active ? '✓' : '';
+          requireEditAccess(() => {
+            containerEl.querySelectorAll('.color-swatch-btn').forEach((b) => {
+              const active = b.dataset.colorValue === optInfo.value;
+              b.classList.toggle('is-selected', active);
+              const ch = b.querySelector('.color-swatch-check');
+              if (ch) ch.textContent = active ? '✓' : '';
+            });
+            onSelect(optInfo.value);
           });
-          onSelect(optInfo.value);
         });
 
         containerEl.appendChild(btn);
@@ -1790,7 +1951,10 @@
             method: 'POST',
             redirect: 'follow',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ payload: snapshot })
+            body: JSON.stringify({
+              passcode: EDIT_PASSCODE,
+              payload: snapshot
+            })
           });
           const rawText = await res.text();
           const json = safeParseJsonText(rawText);
@@ -1851,7 +2015,7 @@
             }
           }
           setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
-        } else {
+        } else if (isEditUnlocked()) {
           await pushToGas();
         }
       } catch {
@@ -1979,15 +2143,17 @@
         btn.textContent = isActive ? `✓ ${cat}` : cat;
 
         btn.addEventListener('click', () => {
-          const nextActive = !activeSet.has(cat);
-          if (nextActive) {
-            activeSet.add(cat);
-          } else {
-            activeSet.delete(cat);
-          }
-          btn.classList.toggle('is-active', nextActive);
-          btn.textContent = nextActive ? `✓ ${cat}` : cat;
-          onToggle(cat, nextActive);
+          requireEditAccess(() => {
+            const nextActive = !activeSet.has(cat);
+            if (nextActive) {
+              activeSet.add(cat);
+            } else {
+              activeSet.delete(cat);
+            }
+            btn.classList.toggle('is-active', nextActive);
+            btn.textContent = nextActive ? `✓ ${cat}` : cat;
+            onToggle(cat, nextActive);
+          });
         });
 
         containerEl.appendChild(btn);
@@ -2204,19 +2370,21 @@
         chip.innerHTML = `<span>${cat}</span><span class="cat-delete-x">×</span>`;
 
         chip.addEventListener('click', () => {
-          const targetCat = categories[idx];
-          categories.splice(idx, 1);
-          items.forEach((it) => {
-            if (Array.isArray(it.categories)) {
-              it.categories = it.categories.filter((c) => c !== targetCat);
-            }
+          requireEditAccess(() => {
+            const targetCat = categories[idx];
+            categories.splice(idx, 1);
+            items.forEach((it) => {
+              if (Array.isArray(it.categories)) {
+                it.categories = it.categories.filter((c) => c !== targetCat);
+              }
+            });
+            selectedFilterCategories.delete(targetCat);
+            selectedNewCategories.delete(targetCat);
+            persistAllState();
+            renderCategoryDeleteList();
+            renderCategoryFilterChips();
+            renderShelves();
           });
-          selectedFilterCategories.delete(targetCat);
-          selectedNewCategories.delete(targetCat);
-          persistAllState();
-          renderCategoryDeleteList();
-          renderCategoryFilterChips();
-          renderShelves();
         });
 
         categoryDeleteList.appendChild(chip);
@@ -2240,20 +2408,22 @@
         btn.setAttribute('aria-label', `${optInfo.label}を削除`);
 
         btn.addEventListener('click', () => {
-          const removed = colorOptions[idx];
-          colorOptions.splice(idx, 1);
-          const fallbackVal = getFallbackColor().value;
-          if (selectedNewColor === removed.value) {
-            selectedNewColor = fallbackVal;
-          }
-          items.forEach((it) => {
-            if (it.color === removed.value) {
-              it.color = fallbackVal;
+          requireEditAccess(() => {
+            const removed = colorOptions[idx];
+            colorOptions.splice(idx, 1);
+            const fallbackVal = getFallbackColor().value;
+            if (selectedNewColor === removed.value) {
+              selectedNewColor = fallbackVal;
             }
+            items.forEach((it) => {
+              if (it.color === removed.value) {
+                it.color = fallbackVal;
+              }
+            });
+            persistAllState();
+            renderColorDeleteList();
+            renderShelves();
           });
-          persistAllState();
-          renderColorDeleteList();
-          renderShelves();
         });
 
         colorDeleteList.appendChild(btn);
@@ -2261,30 +2431,36 @@
     }
 
     function handleAddCategory() {
-      const name = newCategoryInput.value.trim();
-      if (!name || categories.includes(name)) return;
-      categories.push(name);
-      persistAllState();
-      newCategoryInput.value = '';
-      renderCategoryDeleteList();
-      renderCategoryFilterChips();
+      requireEditAccess(() => {
+        const name = newCategoryInput.value.trim();
+        if (!name || categories.includes(name)) return;
+        categories.push(name);
+        persistAllState();
+        newCategoryInput.value = '';
+        renderCategoryDeleteList();
+        renderCategoryFilterChips();
+      });
     }
 
     function handleAddColor() {
-      const hex = newColorPickerInput.value;
-      if (!hex) return;
-      const newOpt = createCustomColorOption(hex);
-      colorOptions.push(newOpt);
-      selectedNewColor = newOpt.value;
-      persistAllState();
-      renderColorDeleteList();
+      requireEditAccess(() => {
+        const hex = newColorPickerInput.value;
+        if (!hex) return;
+        const newOpt = createCustomColorOption(hex);
+        colorOptions.push(newOpt);
+        selectedNewColor = newOpt.value;
+        persistAllState();
+        renderColorDeleteList();
+      });
     }
 
     document.getElementById('openSettingsBtn').addEventListener('click', () => {
-      newCategoryInput.value = '';
-      renderCategoryDeleteList();
-      renderColorDeleteList();
-      settingsModal.classList.add('is-open');
+      requireEditAccess(() => {
+        newCategoryInput.value = '';
+        renderCategoryDeleteList();
+        renderColorDeleteList();
+        settingsModal.classList.add('is-open');
+      });
     });
 
     document.getElementById('addCategoryBtn').addEventListener('click', handleAddCategory);
@@ -2326,17 +2502,19 @@
     const newItemCategoryPicker = document.getElementById('newItemCategoryPicker');
 
     document.getElementById('openAddItemBtn').addEventListener('click', () => {
-      pendingNewCoverUrl = '';
-      selectedNewColor = getFallbackColor().value;
-      selectedNewCategories = new Set();
-      addItemForm.reset();
-      buildItemCategoryPicker(newItemCategoryPicker, selectedNewCategories, () => {});
-      buildColorSwatchPicker(newColorPicker, selectedNewColor, (val) => {
-        selectedNewColor = val;
+      requireEditAccess(() => {
+        pendingNewCoverUrl = '';
+        selectedNewColor = getFallbackColor().value;
+        selectedNewCategories = new Set();
+        addItemForm.reset();
+        buildItemCategoryPicker(newItemCategoryPicker, selectedNewCategories, () => {});
+        buildColorSwatchPicker(newColorPicker, selectedNewColor, (val) => {
+          selectedNewColor = val;
+        });
+        document.getElementById('newCoverPreviewBox').style.display = 'none';
+        addItemModal.classList.add('is-open');
+        document.getElementById('newTitle').focus();
       });
-      document.getElementById('newCoverPreviewBox').style.display = 'none';
-      addItemModal.classList.add('is-open');
-      document.getElementById('newTitle').focus();
     });
 
     function closeAddItemModal() {
@@ -2364,27 +2542,29 @@
 
     addItemForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      const title = document.getElementById('newTitle').value.trim();
-      if (!title) return;
+      requireEditAccess(() => {
+        const title = document.getElementById('newTitle').value.trim();
+        if (!title) return;
 
-      const created = {
-        id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 6),
-        title,
-        reading: '',
-        categories: Array.from(selectedNewCategories),
-        color: selectedNewColor,
-        coverDataUrl: pendingNewCoverUrl || '',
-        totalVolumes: 0,
-        ownedVolumes: [],
-        volumeCovers: {},
-        volumePrices: {}
-      };
+        const created = {
+          id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 6),
+          title,
+          reading: '',
+          categories: Array.from(selectedNewCategories),
+          color: selectedNewColor,
+          coverDataUrl: pendingNewCoverUrl || '',
+          totalVolumes: 0,
+          ownedVolumes: [],
+          volumeCovers: {},
+          volumePrices: {}
+        };
 
-      items.push(created);
-      persistAllState();
-      renderShelves();
-      closeAddItemModal();
-      openDetailModal(created.id);
+        items.push(created);
+        persistAllState();
+        renderShelves();
+        closeAddItemModal();
+        openDetailModal(created.id);
+      });
     });
 
     // 2. 本詳細＆編集モーダル
@@ -2481,13 +2661,21 @@
     }
 
     toggleVolumeEditorBtn.addEventListener('click', () => {
-      const willOpen = !volumeEditorBox.classList.contains('is-open');
-      volumeEditorBox.classList.toggle('is-open', willOpen);
-      toggleVolumeEditorBtn.classList.toggle('is-active', willOpen);
-      toggleVolumeEditorBtn.textContent = willOpen ? '編集を閉じる' : '編集';
+      if (volumeEditorBox.classList.contains('is-open')) {
+        volumeEditorBox.classList.remove('is-open');
+        toggleVolumeEditorBtn.classList.remove('is-active');
+        toggleVolumeEditorBtn.textContent = '編集';
+        return;
+      }
+      requireEditAccess(() => {
+        volumeEditorBox.classList.add('is-open');
+        toggleVolumeEditorBtn.classList.add('is-active');
+        toggleVolumeEditorBtn.textContent = '編集を閉じる';
+      });
     });
 
     editMangaTitleInput.addEventListener('input', () => {
+      if (!isEditUnlocked()) return;
       const item = getCurrentItem();
       if (!item) return;
       const trimmed = editMangaTitleInput.value.trim();
@@ -2498,6 +2686,7 @@
     });
 
     editMangaReadingInput.addEventListener('input', () => {
+      if (!isEditUnlocked()) return;
       const item = getCurrentItem();
       if (!item) return;
       item.reading = editMangaReadingInput.value.trim();
@@ -2510,29 +2699,39 @@
     editHoverCoverFile.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file) return;
-      const item = getCurrentItem();
-      if (!item) return;
+      requireEditAccess(async () => {
+        const item = getCurrentItem();
+        if (!item) return;
 
-      const resized = await readImageAsResizedDataUrl(file);
-      item.coverDataUrl = resized;
-      persistAllState();
-      renderHoverCoverEditor(item);
-      renderShelves();
-      editHoverCoverFile.value = '';
+        const resized = await readImageAsResizedDataUrl(file);
+        item.coverDataUrl = resized;
+        persistAllState();
+        renderHoverCoverEditor(item);
+        renderShelves();
+        editHoverCoverFile.value = '';
+      });
     });
 
     clearHoverCoverBtn.addEventListener('click', () => {
-      const item = getCurrentItem();
-      if (!item || !item.coverDataUrl) return;
-      item.coverDataUrl = '';
-      persistAllState();
-      renderHoverCoverEditor(item);
-      renderShelves();
+      requireEditAccess(() => {
+        const item = getCurrentItem();
+        if (!item || !item.coverDataUrl) return;
+        item.coverDataUrl = '';
+        persistAllState();
+        renderHoverCoverEditor(item);
+        renderShelves();
+      });
     });
 
     totalVolumesSelect.addEventListener('change', () => {
       const item = getCurrentItem();
       if (!item) return;
+      if (!isEditUnlocked()) {
+        const prevVal = String(item.totalVolumes || 0);
+        totalVolumesSelect.value = prevVal;
+        openAuthModal(null);
+        return;
+      }
       const nextTotal = Number(totalVolumesSelect.value) || 0;
       item.totalVolumes = nextTotal;
       item.ownedVolumes = (item.ownedVolumes || []).filter((n) => n <= nextTotal);
@@ -2565,7 +2764,14 @@
           const cb = document.createElement('input');
           cb.type = 'checkbox';
           cb.checked = ownedSet.has(v);
+          cb.addEventListener('click', (e) => {
+            if (!isEditUnlocked()) {
+              e.preventDefault();
+              openAuthModal(null);
+            }
+          });
           cb.addEventListener('change', () => {
+            if (!isEditUnlocked()) return;
             const set = new Set(item.ownedVolumes || []);
             if (cb.checked) {
               set.add(v);
@@ -2587,7 +2793,14 @@
           priceInput.placeholder = '円';
           priceInput.title = `${v}巻の購入金額（円）`;
           priceInput.value = prices[v] ? String(prices[v]) : '';
+          priceInput.addEventListener('focus', () => {
+            if (!isEditUnlocked()) {
+              priceInput.blur();
+              openAuthModal(null);
+            }
+          });
           priceInput.addEventListener('input', () => {
+            if (!isEditUnlocked()) return;
             if (!item.volumePrices) item.volumePrices = {};
             const val = Number(priceInput.value);
             if (priceInput.value === '' || !Number.isFinite(val) || val <= 0) {
@@ -2667,7 +2880,9 @@
           card.appendChild(priceEl);
         }
 
-        card.addEventListener('click', () => openVolCoverModal(item.id, v));
+        card.addEventListener('click', () => {
+          requireEditAccess(() => openVolCoverModal(item.id, v));
+        });
         volumesShelfGrid.appendChild(card);
       });
     }
@@ -2721,38 +2936,14 @@
     volCoverFileInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       if (!file || !currentItemId || currentVolNum == null) return;
-      const item = getCurrentItem();
-      if (!item) return;
+      requireEditAccess(async () => {
+        const item = getCurrentItem();
+        if (!item) return;
 
-      const resized = await readImageAsResizedDataUrl(file);
-      if (!item.volumeCovers) item.volumeCovers = {};
-      item.volumeCovers[currentVolNum] = resized;
+        const resized = await readImageAsResizedDataUrl(file);
+        if (!item.volumeCovers) item.volumeCovers = {};
+        item.volumeCovers[currentVolNum] = resized;
 
-      const set = new Set(item.ownedVolumes || []);
-      set.add(currentVolNum);
-      item.ownedVolumes = Array.from(set).sort((a, b) => a - b);
-      if ((item.totalVolumes || 0) < currentVolNum) {
-        item.totalVolumes = currentVolNum;
-        totalVolumesSelect.value = String(currentVolNum);
-      }
-
-      persistAllState();
-      refreshVolCoverPreview(resized);
-      updateMangaDetailSummary(item);
-      renderChecklistAndVolCards(item);
-      renderShelves();
-    });
-
-    document.getElementById('saveVolDetailBtn').addEventListener('click', () => {
-      const item = getCurrentItem();
-      if (!item || currentVolNum == null) return;
-
-      if (!item.volumePrices) item.volumePrices = {};
-      const val = Number(volPriceInput.value);
-      if (volPriceInput.value === '' || !Number.isFinite(val) || val <= 0) {
-        delete item.volumePrices[currentVolNum];
-      } else {
-        item.volumePrices[currentVolNum] = Math.round(val);
         const set = new Set(item.ownedVolumes || []);
         set.add(currentVolNum);
         item.ownedVolumes = Array.from(set).sort((a, b) => a - b);
@@ -2760,25 +2951,55 @@
           item.totalVolumes = currentVolNum;
           totalVolumesSelect.value = String(currentVolNum);
         }
-      }
 
-      persistAllState();
-      updateMangaDetailSummary(item);
-      renderChecklistAndVolCards(item);
-      renderShelves();
-      closeVolCoverModal();
+        persistAllState();
+        refreshVolCoverPreview(resized);
+        updateMangaDetailSummary(item);
+        renderChecklistAndVolCards(item);
+        renderShelves();
+      });
+    });
+
+    document.getElementById('saveVolDetailBtn').addEventListener('click', () => {
+      requireEditAccess(() => {
+        const item = getCurrentItem();
+        if (!item || currentVolNum == null) return;
+
+        if (!item.volumePrices) item.volumePrices = {};
+        const val = Number(volPriceInput.value);
+        if (volPriceInput.value === '' || !Number.isFinite(val) || val <= 0) {
+          delete item.volumePrices[currentVolNum];
+        } else {
+          item.volumePrices[currentVolNum] = Math.round(val);
+          const set = new Set(item.ownedVolumes || []);
+          set.add(currentVolNum);
+          item.ownedVolumes = Array.from(set).sort((a, b) => a - b);
+          if ((item.totalVolumes || 0) < currentVolNum) {
+            item.totalVolumes = currentVolNum;
+            totalVolumesSelect.value = String(currentVolNum);
+          }
+        }
+
+        persistAllState();
+        updateMangaDetailSummary(item);
+        renderChecklistAndVolCards(item);
+        renderShelves();
+        closeVolCoverModal();
+      });
     });
 
     document.getElementById('removeVolCoverBtn').addEventListener('click', () => {
-      const item = getCurrentItem();
-      if (!item || currentVolNum == null) return;
-      if (item.volumeCovers && item.volumeCovers[currentVolNum]) {
-        delete item.volumeCovers[currentVolNum];
-        persistAllState();
-        refreshVolCoverPreview('');
-        renderChecklistAndVolCards(item);
-        renderShelves();
-      }
+      requireEditAccess(() => {
+        const item = getCurrentItem();
+        if (!item || currentVolNum == null) return;
+        if (item.volumeCovers && item.volumeCovers[currentVolNum]) {
+          delete item.volumeCovers[currentVolNum];
+          persistAllState();
+          refreshVolCoverPreview('');
+          renderChecklistAndVolCards(item);
+          renderShelves();
+        }
+      });
     });
 
     document.getElementById('closeVolCoverModalBtn').addEventListener('click', closeVolCoverModal);
@@ -2787,13 +3008,15 @@
     });
 
     document.getElementById('deleteCurrentItemBtn').addEventListener('click', () => {
-      const item = getCurrentItem();
-      if (!item) return;
-      if (!confirm(`「${item.title}」を棚から削除しますか？`)) return;
-      items = items.filter((it) => it.id !== item.id);
-      persistAllState();
-      renderShelves();
-      closeDetailModal();
+      requireEditAccess(() => {
+        const item = getCurrentItem();
+        if (!item) return;
+        if (!confirm(`「${item.title}」を棚から削除しますか？`)) return;
+        items = items.filter((it) => it.id !== item.id);
+        persistAllState();
+        renderShelves();
+        closeDetailModal();
+      });
     });
 
     document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
@@ -2804,7 +3027,9 @@
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (volCoverModal.classList.contains('is-open')) {
+        if (authModal.classList.contains('is-open')) {
+          closeAuthModal();
+        } else if (volCoverModal.classList.contains('is-open')) {
           closeVolCoverModal();
         } else if (detailModal.classList.contains('is-open')) {
           closeDetailModal();
@@ -2817,26 +3042,31 @@
     });
 
     document.getElementById('resetSampleBtn').addEventListener('click', () => {
-      if (!confirm('初期サンプルに戻しますか？現在の内容は上書きされます。')) return;
-      categories = [...DEFAULT_CATEGORIES];
-      colorOptions = structuredClone(DEFAULT_COLOR_OPTIONS);
-      items = structuredClone(DEFAULT_ITEMS);
-      selectedFilterCategories.clear();
-      selectedNewColor = getFallbackColor().value;
-      persistAllState();
-      renderCategoryFilterChips();
-      renderCategoryDeleteList();
-      renderColorDeleteList();
-      renderShelves();
+      requireEditAccess(() => {
+        if (!confirm('初期サンプルに戻しますか？現在の内容は上書きされます。')) return;
+        categories = [...DEFAULT_CATEGORIES];
+        colorOptions = structuredClone(DEFAULT_COLOR_OPTIONS);
+        items = structuredClone(DEFAULT_ITEMS);
+        selectedFilterCategories.clear();
+        selectedNewColor = getFallbackColor().value;
+        persistAllState();
+        renderCategoryFilterChips();
+        renderCategoryDeleteList();
+        renderColorDeleteList();
+        renderShelves();
+      });
     });
 
     document.getElementById('clearAllBtn').addEventListener('click', () => {
-      if (!confirm('棚の本をすべて削除しますか？')) return;
-      items = [];
-      persistAllState();
-      renderShelves();
+      requireEditAccess(() => {
+        if (!confirm('棚の本をすべて削除しますか？')) return;
+        items = [];
+        persistAllState();
+        renderShelves();
+      });
     });
 
+    updateEditSessionUI();
     renderCategoryFilterChips();
     renderShelves();
     pullFromGas();
