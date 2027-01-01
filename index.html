@@ -1,0 +1,2803 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>本棚</title>
+  <style>
+    :root {
+      --spine-width: 44px;
+      --spine-height: 195px;
+      --cover-width: 132px;
+    }
+
+    body {
+      margin: 0;
+      padding: 32px 16px 64px;
+      background-color: #261d17;
+      font-family: "Helvetica Neue", Arial, "Hiragino Kaku Gothic ProN", sans-serif;
+      color: #f5f0eb;
+    }
+
+    .header-bar {
+      max-width: 1080px;
+      margin: 0 auto 24px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.65rem;
+      letter-spacing: 0.08em;
+    }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .sync-status {
+      font-size: 0.78rem;
+      color: #e7d8c9;
+      background: #332319;
+      border: 1px solid #6b4a33;
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+
+    .btn {
+      padding: 8px 14px;
+      border: none;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: opacity 0.2s ease, transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background-color: #d97706;
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background-color: #4d3728;
+      color: #f5f0eb;
+      font-size: 0.82rem;
+      padding: 7px 12px;
+    }
+
+    .btn-danger {
+      background-color: #7f1d1d;
+      color: #fecaca;
+      font-size: 0.82rem;
+      padding: 7px 12px;
+    }
+
+    .btn-icon-gear {
+      background-color: #3a281d;
+      color: #fde68a;
+      border: 1px solid #8a6448;
+      font-size: 1.05rem;
+      line-height: 1;
+      padding: 7px 11px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-icon-gear:hover {
+      background-color: #4d3728;
+    }
+
+    /* 本棚全体 */
+    .bookshelf-wrapper {
+      max-width: 1080px;
+      margin: 0 auto;
+    }
+
+    /* カテゴリー絞り込みバー */
+    .category-filter-bar {
+      background: #332319;
+      border: 1px solid #6b4a33;
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .category-filter-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .category-filter-label {
+      font-size: 0.82rem;
+      font-weight: bold;
+      color: #e7d8c9;
+    }
+
+    .category-filter-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .logic-toggle-btn {
+      background: #221711;
+      color: #fde68a;
+      border: 1px solid #8a6448;
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .clear-filter-btn {
+      background: transparent;
+      color: #cbb8a6;
+      border: 1px solid #6b4a33;
+      border-radius: 5px;
+      padding: 3px 9px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .clear-filter-btn:hover {
+      color: #fff;
+      background: #4d3728;
+    }
+
+    .category-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .filter-chip {
+      background: #221711;
+      color: #e7d8c9;
+      border: 1px solid #7c583e;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+
+    .filter-chip:hover {
+      border-color: #d97706;
+    }
+
+    .filter-chip.is-selected {
+      background: #d97706;
+      color: #ffffff;
+      border-color: #fbbf24;
+      box-shadow: 0 2px 8px rgba(217, 119, 6, 0.45);
+    }
+
+    .bookshelf-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .filter-status-text {
+      font-size: 0.82rem;
+      color: #cbb8a6;
+    }
+
+    .bookshelf-top-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .sort-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #3a281d;
+      border: 1px solid #6b4a33;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 0.84rem;
+      color: #e7d8c9;
+    }
+
+    .sort-box select {
+      background: #221711;
+      color: #fff;
+      border: 1px solid #8a6448;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 0.84rem;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .shelf-stat-badge {
+      background: #473223;
+      border: 1px solid #8a6448;
+      color: #fde68a;
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      font-weight: 800;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    }
+
+    /* 本棚の枠と各段の仕切り */
+    .bookshelf {
+      background-color: #2f2016;
+      border: 14px solid #6b4a33;
+      border-radius: 6px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(0, 0, 0, 0.7);
+      overflow: visible;
+    }
+
+    .shelf-tier {
+      background-color: #3a281d;
+      border-bottom: 20px solid #8a5828;
+      box-shadow:
+        inset 0 -10px 14px rgba(0, 0, 0, 0.45),
+        0 8px 12px rgba(0, 0, 0, 0.45);
+      padding: 14px 24px 0 24px;
+      position: relative;
+    }
+
+    .shelf-tier:last-child {
+      border-bottom-width: 22px;
+    }
+
+    .shelf-tier-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+      color: #cbb8a6;
+      margin-bottom: 12px;
+      letter-spacing: 0.04em;
+    }
+
+    .shelf-tier-books {
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      min-height: var(--spine-height);
+    }
+
+    .empty-msg {
+      font-size: 0.85rem;
+      color: #b59f8c;
+      padding: 28px 0 36px;
+    }
+
+    /* 棚の背表紙＋重ね表示の表紙（位置は動かさない） */
+    .item {
+      display: flex;
+      align-items: flex-end;
+      height: var(--spine-height);
+      color: inherit;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .item:hover,
+    .item:focus-within {
+      z-index: 30;
+    }
+
+    .spine {
+      width: var(--spine-width);
+      height: 100%;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      padding: 10px 4px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      border-radius: 3px 2px 0 0;
+      box-shadow:
+        2px 0 6px rgba(0, 0, 0, 0.45),
+        inset 2px 0 3px rgba(255, 255, 255, 0.22),
+        inset -2px 0 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .spine-title {
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      font-size: 0.78rem;
+      font-weight: bold;
+      line-height: 1.15;
+      letter-spacing: 0.05em;
+      overflow: hidden;
+      max-height: 145px;
+    }
+
+    .spine-tag {
+      font-size: 0.63rem;
+      opacity: 0.92;
+      padding: 2px 3px;
+      border-radius: 2px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .spine-light .spine-title {
+      text-shadow: 0 1px 1px rgba(255, 255, 255, 0.65);
+    }
+
+    .spine-light .spine-tag {
+      background: rgba(255, 255, 255, 0.55);
+      color: #1c1917;
+    }
+
+    .spine-dark .spine-title {
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+    }
+
+    .spine-dark .spine-tag {
+      background: rgba(0, 0, 0, 0.28);
+      color: #fff;
+    }
+
+    /* 隣の本の位置をずらさず、右側に重ねて表示 */
+    .cover-panel {
+      position: absolute;
+      left: calc(100% + 4px);
+      bottom: 0;
+      width: var(--cover-width);
+      height: var(--spine-height);
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease;
+      border-radius: 0 4px 4px 0;
+      box-shadow: 6px 4px 16px rgba(0, 0, 0, 0.72);
+      background: #1c1917;
+      display: flex;
+      align-items: flex-end;
+    }
+
+    .item:hover .cover-panel,
+    .item:focus-within .cover-panel {
+      opacity: 1;
+    }
+
+    .cover-panel img {
+      width: var(--cover-width);
+      height: var(--spine-height);
+      object-fit: cover;
+      display: block;
+    }
+
+    .dummy-cover {
+      width: var(--cover-width);
+      height: var(--spine-height);
+      box-sizing: border-box;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: bold;
+      word-break: break-word;
+    }
+
+    .dummy-sub {
+      font-size: 0.72rem;
+      font-weight: normal;
+      opacity: 0.92;
+    }
+
+    /* 背表紙カラー（プリセット＋カスタム色対応） */
+    .s-red         { background: linear-gradient(90deg, #b91c1c, #dc2626 40%, #991b1b); color: #fff; }
+    .s-blue        { background: linear-gradient(90deg, #1d4ed8, #2563eb 40%, #1e40af); color: #fff; }
+    .s-green       { background: linear-gradient(90deg, #15803d, #16a34a 40%, #166534); color: #fff; }
+    .s-purple      { background: linear-gradient(90deg, #6d28d9, #7c3aed 40%, #5b21b6); color: #fff; }
+    .s-amber       { background: linear-gradient(90deg, #b45309, #d97706 40%, #92400e); color: #fff; }
+    .s-wine        { background: linear-gradient(90deg, #881337, #be123c 40%, #6b0f2b); color: #fff; }
+    .s-navy        { background: linear-gradient(90deg, #172554, #1e3a8a 40%, #0f172a); color: #fff; }
+    .s-cream       { background: linear-gradient(90deg, #e7e5e4, #f5f5f4 45%, #d6d3d1); color: #1c1917; }
+    .s-dark        { background: linear-gradient(90deg, #27272a, #3f3f46 40%, #18181b); color: #fafafa; }
+
+    /* パステルカラー */
+    .s-pastel-pink     { background: linear-gradient(90deg, #f9a8d4, #fbcfe8 45%, #f472b6); color: #292524; }
+    .s-pastel-blue     { background: linear-gradient(90deg, #93c5fd, #bfdbfe 45%, #60a5fa); color: #292524; }
+    .s-pastel-mint     { background: linear-gradient(90deg, #6ee7b7, #a7f3d0 45%, #34d399); color: #292524; }
+    .s-pastel-lavender { background: linear-gradient(90deg, #c4b5fd, #ddd6fe 45%, #a78bfa); color: #292524; }
+    .s-pastel-yellow   { background: linear-gradient(90deg, #fde047, #fef08a 45%, #facc15); color: #292524; }
+    .s-pastel-peach    { background: linear-gradient(90deg, #fdba74, #fed7aa 45%, #fb923c); color: #292524; }
+
+    /* 色見本ピッカー */
+    .color-swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      padding: 8px;
+      border-radius: 8px;
+      background: rgba(0, 0, 0, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .color-swatch-grid--light {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .color-swatch-btn {
+      position: relative;
+      height: 36px;
+      border-radius: 7px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.28);
+    }
+
+    .color-swatch-btn:hover {
+      transform: scale(1.06);
+    }
+
+    .color-swatch-btn.is-selected {
+      border-color: #ffffff;
+      box-shadow: 0 0 0 2.5px #f59e0b, 0 4px 10px rgba(0, 0, 0, 0.45);
+      transform: scale(1.05);
+    }
+
+    .color-swatch-grid--light .color-swatch-btn {
+      border-color: rgba(0, 0, 0, 0.18);
+    }
+
+    .color-swatch-grid--light .color-swatch-btn.is-selected {
+      border-color: #1e3a8a;
+      box-shadow: 0 0 0 2.5px #2563eb, 0 4px 10px rgba(0, 0, 0, 0.25);
+    }
+
+    .color-swatch-check {
+      font-size: 0.95rem;
+      font-weight: 900;
+      line-height: 1;
+      pointer-events: none;
+    }
+
+    /* 本内のカテゴリー選択チップ */
+    .item-cat-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 6px 2px;
+    }
+
+    .item-cat-chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid #93c5fd;
+      background: #f8fafc;
+      color: #1e293b;
+      transition: all 0.12s ease;
+    }
+
+    .item-cat-chip.is-active {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #1d4ed8;
+    }
+
+    .dark-modal .item-cat-chip {
+      background: #211711;
+      color: #e7d8c9;
+      border-color: #7c583e;
+    }
+
+    .dark-modal .item-cat-chip.is-active {
+      background: #d97706;
+      color: #ffffff;
+      border-color: #fbbf24;
+    }
+
+    /* 設定モーダル：カテゴリー＆色管理＆データ操作 */
+    .settings-section {
+      background: #291c14;
+      border: 1px solid #5c412e;
+      border-radius: 8px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .settings-section-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #fde68a;
+      margin: 0;
+    }
+
+    .cat-add-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    .cat-add-row input[type="text"] {
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .cat-click-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .cat-delete-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #211711;
+      color: #f5f0eb;
+      border: 1px solid #7c583e;
+      border-radius: 999px;
+      padding: 5px 11px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.12s ease, border-color 0.12s ease;
+    }
+
+    .cat-delete-chip:hover {
+      background: #7f1d1d;
+      border-color: #ef4444;
+      color: #fecaca;
+    }
+
+    .cat-delete-x {
+      font-size: 0.85rem;
+      font-weight: 900;
+      opacity: 0.85;
+    }
+
+    .color-manage-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .color-manage-chip {
+      position: relative;
+      height: 38px;
+      border-radius: 7px;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: pointer;
+      padding: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+
+    .color-manage-chip:hover {
+      transform: scale(1.06);
+      border-color: #f87171;
+    }
+
+    .color-manage-chip:hover::after {
+      content: "×";
+      position: absolute;
+      inset: 0;
+      border-radius: 5px;
+      background: rgba(127, 29, 29, 0.78);
+      color: #fecaca;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+
+    .color-picker-native {
+      width: 48px;
+      height: 36px;
+      padding: 2px;
+      border: 1px solid #8a6448;
+      border-radius: 6px;
+      background: #211711;
+      cursor: pointer;
+    }
+
+    .data-actions-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* モーダル共通 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.76);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 680px;
+      background: #f8f6f2;
+      color: #1f1a17;
+      border: 2px solid #4a3728;
+      border-radius: 12px;
+      padding: 20px 22px 24px;
+      box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75);
+      max-height: 92vh;
+      overflow-y: auto;
+    }
+
+    .modal--compact {
+      max-width: 460px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid #2b241f;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .header-right-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .edit-toggle-btn {
+      padding: 6px 12px;
+      border-radius: 6px;
+      border: 2px solid #222;
+      background: #fff;
+      color: #111;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .edit-toggle-btn:hover,
+    .edit-toggle-btn.is-active {
+      background: #d97706;
+      color: #fff;
+      border-color: #92400e;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      color: #333;
+      font-size: 1.5rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+    }
+
+    .close-btn:hover {
+      color: #000;
+    }
+
+    .manga-summary-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      border-radius: 8px;
+      padding: 9px 14px;
+      margin-bottom: 14px;
+      font-weight: 800;
+      color: #78350f;
+      font-size: 0.92rem;
+    }
+
+    .volume-editor-box {
+      display: none;
+      background: #eef4ff;
+      border: 2px solid #2563eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 18px;
+    }
+
+    .volume-editor-box.is-open {
+      display: block;
+    }
+
+    .meta-edit-section {
+      background: #ffffff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+
+    .meta-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .meta-field--full {
+      grid-column: 1 / -1;
+    }
+
+    .meta-field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #1e3a8a;
+    }
+
+    .meta-field input {
+      padding: 7px 9px;
+      border-radius: 6px;
+      border: 1.5px solid #93c5fd;
+      background: #f8fafc;
+      color: #111827;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+
+    .meta-field input:focus {
+      outline: 2px solid #2563eb;
+      border-color: transparent;
+      background: #fff;
+    }
+
+    .hover-cover-section {
+      background: #ffffff;
+      border: 1px solid #bfdbfe;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .hover-cover-title {
+      font-size: 0.88rem;
+      font-weight: 800;
+      color: #1e3a8a;
+      margin-bottom: 8px;
+    }
+
+    .hover-cover-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .hover-cover-thumb {
+      width: 66px;
+      height: 94px;
+      border-radius: 4px;
+      overflow: hidden;
+      border: 1px solid #9ca3af;
+      background: #f3f4f6;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      color: #6b7280;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .hover-cover-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hover-cover-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .hover-cover-status {
+      font-size: 0.78rem;
+      color: #374151;
+      font-weight: 600;
+    }
+
+    .hover-cover-controls input[type="file"] {
+      font-size: 0.8rem;
+      color: #111827;
+    }
+
+    .volume-count-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .volume-count-row label {
+      font-weight: bold;
+      font-size: 0.95rem;
+      color: #1e3a8a;
+    }
+
+    .volume-count-row select {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: 1.5px solid #2563eb;
+      background: #fff;
+      color: #111;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .checklist-caption {
+      font-size: 0.8rem;
+      color: #374151;
+      margin-bottom: 8px;
+    }
+
+    .volume-checklist {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 12px;
+      max-height: 220px;
+      overflow-y: auto;
+      padding: 6px 4px;
+    }
+
+    .vol-check-item {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      user-select: none;
+      width: 66px;
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 4px;
+    }
+
+    .vol-check-top {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    .vol-check-num {
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: #1e3a8a;
+    }
+
+    .vol-check-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: #dc2626;
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .vol-mini-price {
+      width: 56px;
+      padding: 2px 4px;
+      font-size: 0.72rem;
+      border: 1px solid #94a3b8;
+      border-radius: 4px;
+      text-align: right;
+      color: #111827;
+      background: #f8fafc;
+    }
+
+    .volumes-shelf-section {
+      margin-bottom: 18px;
+    }
+
+    .volumes-shelf-hint {
+      font-size: 0.8rem;
+      color: #5c4d42;
+      margin-bottom: 10px;
+    }
+
+    .volumes-shelf-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 12px;
+      padding: 14px 10px 14px;
+      background: #fffdf9;
+      border-top: 2px solid #2b241f;
+      border-bottom: 2px solid #2b241f;
+    }
+
+    .vol-card {
+      width: 78px;
+      height: 108px;
+      border-radius: 6px;
+      border: 2px solid #26211d;
+      background: #ffffff;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+      padding: 0;
+    }
+
+    .vol-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+    }
+
+    .vol-card.is-unchecked {
+      border-style: dashed;
+      border-color: #78716c;
+      background: #fafaf9;
+      opacity: 0.72;
+    }
+
+    .vol-card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .vol-card-num {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #1c1917;
+    }
+
+    .vol-card-price {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: #b45309;
+      margin-top: 2px;
+    }
+
+    .vol-card-badge {
+      position: absolute;
+      bottom: 3px;
+      left: 3px;
+      right: 3px;
+      background: rgba(0, 0, 0, 0.76);
+      color: #fff;
+      font-size: 0.62rem;
+      font-weight: bold;
+      padding: 2px 3px;
+      border-radius: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dark-modal {
+      background: #332319;
+      color: #f5f0eb;
+      border-color: #7c583e;
+    }
+
+    .dark-modal .modal-header {
+      border-bottom-color: #5c412e;
+    }
+
+    .dark-modal .close-btn {
+      color: #d7c4b2;
+    }
+
+    .dark-modal .close-btn:hover {
+      color: #fff;
+    }
+
+    .form-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 0.82rem;
+      color: #d7c4b2;
+    }
+
+    .field input[type="text"],
+    .field input[type="number"] {
+      padding: 9px 11px;
+      border-radius: 6px;
+      border: 1px solid #7c583e;
+      background-color: #211711;
+      color: #fff;
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+
+    .field input[type="file"] {
+      font-size: 0.85rem;
+      color: #e7d8c9;
+      background: #211711;
+      padding: 8px;
+      border-radius: 6px;
+      border: 1px dashed #8a6448;
+      cursor: pointer;
+    }
+
+    .preview-box {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    .preview-box img {
+      width: 68px;
+      height: 98px;
+      object-fit: cover;
+      border-radius: 4px;
+      border: 1px solid #7c583e;
+    }
+
+    .preview-note {
+      font-size: 0.8rem;
+      color: #cbb8a6;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+
+    .modal-footer-right {
+      display: flex;
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    @media (max-width: 600px) {
+      :root {
+        --spine-width: 38px;
+        --spine-height: 170px;
+        --cover-width: 114px;
+      }
+      .shelf-tier {
+        padding: 12px 14px 0 14px;
+      }
+      .vol-card {
+        width: 64px;
+        height: 92px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header-bar">
+    <h1>本棚</h1>
+    <div class="toolbar">
+      <span class="sync-status" id="syncStatusText">ローカル表示</span>
+      <button type="button" id="syncNowBtn" class="btn btn-secondary">更新</button>
+      <button type="button" id="openAddItemBtn" class="btn btn-primary">＋ 本を追加</button>
+      <button type="button" id="openSettingsBtn" class="btn btn-icon-gear" aria-label="設定" title="設定">⚙️</button>
+    </div>
+  </div>
+
+  <div class="bookshelf-wrapper">
+    <div class="category-filter-bar">
+      <div class="category-filter-top">
+        <span class="category-filter-label">カテゴリー絞り込み：</span>
+        <div class="category-filter-actions">
+          <button type="button" id="filterLogicBtn" class="logic-toggle-btn" title="AND / OR 切り替え">条件：OR</button>
+          <button type="button" id="clearCategoryFilterBtn" class="clear-filter-btn">選択解除</button>
+        </div>
+      </div>
+      <div id="categoryFilterChips" class="category-chips-wrap"></div>
+    </div>
+
+    <div class="bookshelf-top-bar">
+      <span class="filter-status-text" id="filterStatusText">表示中：全作品</span>
+      <div class="bookshelf-top-right">
+        <div class="sort-box">
+          <label for="sortSelect">並び替え：</label>
+          <select id="sortSelect">
+            <option value="added">追加順</option>
+            <option value="title-asc">タイトル順（昇順）</option>
+            <option value="title-desc">タイトル順（降順）</option>
+            <option value="price-desc">合計金額が高い順</option>
+            <option value="price-asc">合計金額が低い順</option>
+            <option value="owned-desc">所持冊数が多い順</option>
+            <option value="owned-asc">所持冊数が少ない順</option>
+          </select>
+        </div>
+        <div class="shelf-stat-badge" id="shelfVolumeTotalBadge">所持合計：0冊</div>
+        <div class="shelf-stat-badge" id="shelfTotalBadge">合計金額：¥0</div>
+      </div>
+    </div>
+
+    <main class="bookshelf" id="bookshelfContainer"></main>
+  </div>
+
+  <!-- 設定モーダル（カテゴリー追加・削除＆背表紙色の追加・削除＆データ操作） -->
+  <div class="modal-backdrop" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal modal--compact dark-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="settingsModalTitle">⚙️ 設定</h2>
+        <button type="button" class="close-btn" id="closeSettingsBtn" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="form-stack">
+        <div class="settings-section">
+          <h3 class="settings-section-title">カテゴリー（クリックで削除／入力して追加）</h3>
+          <div class="cat-add-row">
+            <input type="text" id="newCategoryInput" placeholder="新しいカテゴリー名">
+            <button type="button" id="addCategoryBtn" class="btn btn-primary">追加</button>
+          </div>
+          <div id="categoryDeleteList" class="cat-click-list"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">背表紙の色（クリックで削除／色を選んで追加）</h3>
+          <div class="cat-add-row">
+            <input type="color" id="newColorPickerInput" class="color-picker-native" value="#a5f3fc">
+            <button type="button" id="addColorBtn" class="btn btn-primary">色を追加</button>
+          </div>
+          <div id="colorDeleteList" class="color-manage-grid"></div>
+        </div>
+
+        <div class="settings-section">
+          <h3 class="settings-section-title">棚のデータ管理</h3>
+          <div class="data-actions-row">
+            <button type="button" id="resetSampleBtn" class="btn btn-secondary">初期サンプルに戻す</button>
+            <button type="button" id="clearAllBtn" class="btn btn-danger">全削除</button>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" id="doneSettingsBtn" class="btn btn-primary">閉じる</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. 新規本追加モーダル -->
+  <div class="modal-backdrop" id="addItemModal" role="dialog" aria-modal="true" aria-labelledby="addItemModalTitle">
+    <div class="modal modal--compact dark-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="addItemModalTitle">新しい本を追加</h2>
+        <button type="button" class="close-btn" id="closeAddItemBtn" aria-label="閉じる">×</button>
+      </div>
+
+      <form id="addItemForm" class="form-stack">
+        <div class="field">
+          <label for="newTitle">タイトル *</label>
+          <input type="text" id="newTitle" required placeholder="例：葬送のフリーレン">
+        </div>
+
+        <div class="field">
+          <label>カテゴリー</label>
+          <div id="newItemCategoryPicker" class="item-cat-selector"></div>
+        </div>
+
+        <div class="field">
+          <label>背表紙の色</label>
+          <div id="newColorPicker" class="color-swatch-grid"></div>
+        </div>
+
+        <div class="field">
+          <label for="newCoverFile">表紙の画像（フォルダから選択）</label>
+          <input type="file" id="newCoverFile" accept="image/*">
+          <div class="preview-box" id="newCoverPreviewBox" style="display: none;">
+            <img id="newCoverPreviewImg" alt="表紙プレビュー">
+            <span class="preview-note" id="newCoverPreviewName"></span>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <div class="modal-footer-right">
+            <button type="button" id="cancelAddItemBtn" class="btn btn-secondary">キャンセル</button>
+            <button type="submit" class="btn btn-primary">棚に追加</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 本詳細＆編集モーダル -->
+  <div class="modal-backdrop" id="detailModal" role="dialog" aria-modal="true" aria-labelledby="detailModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="detailModalTitle">タイトル</h2>
+        <div class="header-right-actions">
+          <button type="button" class="edit-toggle-btn" id="toggleVolumeEditorBtn">編集</button>
+          <button type="button" class="close-btn" id="closeDetailModalBtn" aria-label="閉じる">×</button>
+        </div>
+      </div>
+
+      <div class="manga-summary-bar">
+        <span id="mangaDetailVolumeTotalText">所持巻数：0冊</span>
+        <span id="mangaDetailTotalText">合計金額：¥0</span>
+      </div>
+
+      <div class="volume-editor-box" id="volumeEditorBox">
+        <div class="meta-edit-section">
+          <div class="meta-field">
+            <label for="editMangaTitleInput">タイトル</label>
+            <input type="text" id="editMangaTitleInput" placeholder="タイトルを入力">
+          </div>
+          <div class="meta-field">
+            <label for="editMangaReadingInput">読み仮名（ソート用・任意）</label>
+            <input type="text" id="editMangaReadingInput" placeholder="例：そうそうのふりーれん">
+          </div>
+          <div class="meta-field meta-field--full">
+            <label>カテゴリー</label>
+            <div id="editItemCategoryPicker" class="item-cat-selector"></div>
+          </div>
+          <div class="meta-field meta-field--full">
+            <label>背表紙の色</label>
+            <div id="editColorPicker" class="color-swatch-grid color-swatch-grid--light"></div>
+          </div>
+        </div>
+
+        <div class="hover-cover-section">
+          <div class="hover-cover-title">棚でカーソルを合わせた時の表紙画像</div>
+          <div class="hover-cover-row">
+            <div class="hover-cover-thumb" id="hoverCoverThumb">未設定</div>
+            <div class="hover-cover-controls">
+              <div class="hover-cover-status" id="hoverCoverStatus">表紙は未設定です</div>
+              <input type="file" id="editHoverCoverFile" accept="image/*">
+              <div>
+                <button type="button" id="clearHoverCoverBtn" class="btn btn-danger" style="padding: 4px 9px; font-size: 0.74rem;">表紙を削除</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="volume-count-row">
+          <label for="totalVolumesSelect">巻数：</label>
+          <select id="totalVolumesSelect"></select>
+          <span style="font-size: 0.78rem; color: #4b5563;">（1〜300まで選択可能）</span>
+        </div>
+        <div class="checklist-caption">持っている巻にチェックを入れ、各巻の購入金額（円）を入力できます：</div>
+        <div class="volume-checklist" id="volumeChecklist"></div>
+      </div>
+
+      <div class="volumes-shelf-section">
+        <div class="volumes-shelf-hint">各巻をクリックすると表紙画像や購入金額を追加・変更できます</div>
+        <div class="volumes-shelf-grid" id="volumesShelfGrid"></div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" id="deleteCurrentItemBtn" class="btn btn-danger">この本を削除</button>
+        <div class="modal-footer-right">
+          <button type="button" id="doneDetailModalBtn" class="btn btn-primary">完了</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. 各巻の表紙画像・購入金額を追加・変更するモーダル -->
+  <div class="modal-backdrop" id="volCoverModal" role="dialog" aria-modal="true" aria-labelledby="volCoverModalTitle">
+    <div class="modal modal--compact dark-modal">
+      <div class="modal-header">
+        <h2 class="modal-title" id="volCoverModalTitle">第1巻の詳細</h2>
+        <button type="button" class="close-btn" id="closeVolCoverModalBtn" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="form-stack">
+        <div class="field">
+          <label for="volPriceInput">購入金額（円）</label>
+          <input type="number" id="volPriceInput" min="0" step="1" placeholder="例：550">
+        </div>
+
+        <div class="field">
+          <label for="volCoverFileInput">表紙画像を選択（フォルダから）</label>
+          <input type="file" id="volCoverFileInput" accept="image/*">
+        </div>
+
+        <div class="preview-box" id="volCoverPreviewWrap">
+          <span class="preview-note" id="volCoverStatusText">未設定</span>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="removeVolCoverBtn" class="btn btn-danger">表紙を外す</button>
+          <div class="modal-footer-right">
+            <button type="button" id="saveVolDetailBtn" class="btn btn-primary">保存</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ここにGASのウェブアプリURL（.../exec）を貼り付けてください
+    const GAS_WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbywAnaZyIRJGd01QPSvPTgy5tZZKlD5-NCBKz7wGB_RwZwXVZrfDYXwN0JsfkcxxgPN2A/exec';
+
+    const ITEMS_STORAGE_KEY = 'manga_spine_shelf_v13_items';
+    const CATEGORIES_STORAGE_KEY = 'manga_spine_shelf_v13_categories';
+    const COLORS_STORAGE_KEY = 'manga_spine_shelf_v13_colors';
+
+    const DEFAULT_CATEGORIES = [
+      'ファンタジー',
+      '日常・コメディ',
+      'バトル・アクション',
+      'ミステリー・SF',
+      '完結済み'
+    ];
+
+    const DEFAULT_COLOR_OPTIONS = [
+      { value: 's-pastel-pink',     label: 'パステルピンク',     isLight: true,  swatchBg: '#f9a8d4', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #fbcfe8, #f472b6)', coverText: '#292524' },
+      { value: 's-pastel-blue',     label: 'パステルブルー',     isLight: true,  swatchBg: '#93c5fd', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #bfdbfe, #60a5fa)', coverText: '#292524' },
+      { value: 's-pastel-mint',     label: 'パステルミント',     isLight: true,  swatchBg: '#6ee7b7', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #a7f3d0, #34d399)', coverText: '#292524' },
+      { value: 's-pastel-lavender', label: 'パステルラベンダー', isLight: true,  swatchBg: '#c4b5fd', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #ddd6fe, #a78bfa)', coverText: '#292524' },
+      { value: 's-pastel-yellow',   label: 'パステルイエロー',   isLight: true,  swatchBg: '#fde047', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #fef08a, #facc15)', coverText: '#292524' },
+      { value: 's-pastel-peach',    label: 'パステルピーチ',     isLight: true,  swatchBg: '#fdba74', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #fed7aa, #fb923c)', coverText: '#292524' },
+      { value: 's-cream',           label: 'クリーム',           isLight: true,  swatchBg: '#e7e5e4', checkColor: '#1c1917', coverBg: 'linear-gradient(155deg, #f5f5f4, #a8a29e)', coverText: '#1c1917' },
+      { value: 's-red',             label: '赤',                 isLight: false, swatchBg: '#dc2626', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #dc2626, #7f1d1d)', coverText: '#ffffff' },
+      { value: 's-blue',            label: '青',                 isLight: false, swatchBg: '#2563eb', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #2563eb, #1e3a8a)', coverText: '#ffffff' },
+      { value: 's-green',           label: '緑',                 isLight: false, swatchBg: '#16a34a', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #16a34a, #14532d)', coverText: '#ffffff' },
+      { value: 's-purple',          label: '紫',                 isLight: false, swatchBg: '#7c3aed', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #7c3aed, #4c1d95)', coverText: '#ffffff' },
+      { value: 's-amber',           label: '橙',                 isLight: false, swatchBg: '#d97706', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #d97706, #78350f)', coverText: '#ffffff' },
+      { value: 's-wine',            label: 'ワインレッド',       isLight: false, swatchBg: '#be123c', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #be123c, #4c0519)', coverText: '#ffffff' },
+      { value: 's-navy',            label: 'ネイビー',           isLight: false, swatchBg: '#1e3a8a', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #1e3a8a, #0f172a)', coverText: '#ffffff' },
+      { value: 's-dark',            label: '黒・チャコール',     isLight: false, swatchBg: '#27272a', checkColor: '#ffffff', coverBg: 'linear-gradient(155deg, #3f3f46, #09090b)', coverText: '#fafafa' }
+    ];
+
+    function hexToRgb(hex) {
+      const clean = hex.replace('#', '');
+      if (clean.length !== 6) return { r: 200, g: 200, b: 200 };
+      return {
+        r: parseInt(clean.slice(0, 2), 16),
+        g: parseInt(clean.slice(2, 4), 16),
+        b: parseInt(clean.slice(4, 6), 16)
+      };
+    }
+
+    function shadeHex(hex, percent) {
+      const { r, g, b } = hexToRgb(hex);
+      const adjust = (c) => Math.max(0, Math.min(255, Math.round(c + (c * percent) / 100)));
+      const toHex = (n) => n.toString(16).padStart(2, '0');
+      return `#${toHex(adjust(r))}${toHex(adjust(g))}${toHex(adjust(b))}`;
+    }
+
+    function isLightHex(hex) {
+      const { r, g, b } = hexToRgb(hex);
+      const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+      return luminance > 0.62;
+    }
+
+    function createCustomColorOption(hex) {
+      const normalized = hex.toLowerCase();
+      const light = isLightHex(normalized);
+      const darker = shadeHex(normalized, -24);
+      const deepest = shadeHex(normalized, -45);
+      return {
+        value: `custom-${normalized}-${Math.random().toString(36).slice(2, 6)}`,
+        label: normalized.toUpperCase(),
+        isLight: light,
+        swatchBg: normalized,
+        checkColor: light ? '#1c1917' : '#ffffff',
+        spineBg: `linear-gradient(90deg, ${darker}, ${normalized} 45%, ${deepest})`,
+        spineText: light ? '#292524' : '#ffffff',
+        coverBg: `linear-gradient(155deg, ${normalized}, ${deepest})`,
+        coverText: light ? '#292524' : '#ffffff'
+      };
+    }
+
+    function loadColorOptions() {
+      try {
+        const saved = localStorage.getItem(COLORS_STORAGE_KEY);
+        if (saved === null) return structuredClone(DEFAULT_COLOR_OPTIONS);
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed : structuredClone(DEFAULT_COLOR_OPTIONS);
+      } catch {
+        return structuredClone(DEFAULT_COLOR_OPTIONS);
+      }
+    }
+
+    function saveColorOptionsLocal(list) {
+      try {
+        localStorage.setItem(COLORS_STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    let colorOptions = loadColorOptions();
+
+    function getColorMap() {
+      return Object.fromEntries(colorOptions.map((c) => [c.value, c]));
+    }
+
+    function getFallbackColor() {
+      return colorOptions[0] || DEFAULT_COLOR_OPTIONS[0];
+    }
+
+    function applySpineColorStyle(spineEl, colorInfo) {
+      spineEl.className = 'spine';
+      if (colorInfo.spineBg) {
+        spineEl.style.background = colorInfo.spineBg;
+        spineEl.style.color = colorInfo.spineText;
+      } else {
+        spineEl.style.background = '';
+        spineEl.style.color = '';
+        spineEl.classList.add(colorInfo.value);
+      }
+      spineEl.classList.add(colorInfo.isLight ? 'spine-light' : 'spine-dark');
+    }
+
+    function buildColorSwatchPicker(containerEl, selectedValue, onSelect) {
+      containerEl.innerHTML = '';
+      if (colorOptions.length === 0) {
+        containerEl.innerHTML = '<span style="grid-column:1/-1; font-size:0.78rem; opacity:0.8;">色がありません（⚙️から追加できます）</span>';
+        return;
+      }
+
+      colorOptions.forEach((optInfo) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `color-swatch-btn ${optInfo.value === selectedValue ? 'is-selected' : ''}`;
+        btn.style.backgroundColor = optInfo.swatchBg;
+        btn.title = optInfo.label;
+        btn.setAttribute('aria-label', optInfo.label);
+        btn.dataset.colorValue = optInfo.value;
+
+        const check = document.createElement('span');
+        check.className = 'color-swatch-check';
+        check.style.color = optInfo.checkColor;
+        check.textContent = optInfo.value === selectedValue ? '✓' : '';
+        btn.appendChild(check);
+
+        btn.addEventListener('click', () => {
+          containerEl.querySelectorAll('.color-swatch-btn').forEach((b) => {
+            const active = b.dataset.colorValue === optInfo.value;
+            b.classList.toggle('is-selected', active);
+            const ch = b.querySelector('.color-swatch-check');
+            if (ch) ch.textContent = active ? '✓' : '';
+          });
+          onSelect(optInfo.value);
+        });
+
+        containerEl.appendChild(btn);
+      });
+    }
+
+    const SAMPLE_TITLES = [
+      ['葬送のフリーレン', 'そうそうのふりーれん', ['ファンタジー']],
+      ['深夜食堂の猫', 'しんやしょくどうのねこ', ['日常・コメディ']],
+      ['鋼の錬金術師', 'はがねのれんきんじゅつし', ['ファンタジー', 'バトル・アクション', '完結済み']],
+      ['よつばと！', 'よつばと', ['日常・コメディ']],
+      ['呪術廻戦', 'じゅじゅつかいせん', ['バトル・アクション', 'ファンタジー', '完結済み']],
+      ['チェンソーマン', 'ちぇんそーまん', ['バトル・アクション', 'ファンタジー']],
+      ['SPY×FAMILY', 'すぱいふぁみりー', ['日常・コメディ', 'バトル・アクション']],
+      ['ゴールデンカムイ', 'ごーるでんかむい', ['バトル・アクション', '完結済み']],
+      ['キングダム', 'きんぐだむ', ['バトル・アクション']],
+      ['薬屋のひとりごと', 'くすりやのひとりごと', ['ミステリー・SF', 'ファンタジー']],
+      ['怪獣8号', 'かいじゅうはちごう', ['バトル・アクション', 'ミステリー・SF']],
+      ['ダンダダン', 'だんだだん', ['バトル・アクション', 'ミステリー・SF', '日常・コメディ']],
+      ['推しの子', 'おしのこ', ['ミステリー・SF', '完結済み']],
+      ['ブルーロック', 'ぶるーろっく', ['バトル・アクション']],
+      ['ハイキュー!!', 'はいきゅー', ['日常・コメディ', '完結済み']],
+      ['SLAM DUNK', 'すらむだんく', ['日常・コメディ', '完結済み']],
+      ['銀魂', 'ぎんたま', ['日常・コメディ', 'バトル・アクション', '完結済み']],
+      ['HUNTER×HUNTER', 'はんたーはんたー', ['バトル・アクション', 'ファンタジー']],
+      ['ONE PIECE', 'わんぴーす', ['バトル・アクション', 'ファンタジー']],
+      ['NARUTO', 'なると', ['バトル・アクション', 'ファンタジー', '完結済み']],
+      ['BLEACH', 'ぶりーち', ['バトル・アクション', 'ファンタジー', '完結済み']],
+      ['ドラゴンボール', 'どらごんぼーる', ['バトル・アクション', '完結済み']],
+      ['ワールドトリガー', 'わーるどとりがー', ['ミステリー・SF', 'バトル・アクション']],
+      ['魔入りました！入間くん', 'まいりましたいるまくん', ['ファンタジー', '日常・コメディ']],
+      ['僕のヒーローアカデミア', 'ぼくのひーろーあかでみあ', ['バトル・アクション', '完結済み']],
+      ['五等分の花嫁', 'ごとうぶんのはなよめ', ['日常・コメディ', '完結済み']],
+      ['かぐや様は告らせたい', 'かぐやさまはこくらせたい', ['日常・コメディ', '完結済み']],
+      ['スキップとローファー', 'すきっぷとろーふぁー', ['日常・コメディ']],
+      ['逃げ上手の若君', 'にげじょうずのわかぎみ', ['バトル・アクション']],
+      ['SAKAMOTO DAYS', 'さかもとでいず', ['バトル・アクション', '日常・コメディ']],
+      ['ウィッチウォッチ', 'うぃっちうぉっち', ['ファンタジー', '日常・コメディ']],
+      ['アオのハコ', 'あおのはこ', ['日常・コメディ']],
+      ['チ。―地球の運動について―', 'ちちきゅうのうんどうについて', ['ミステリー・SF', '完結済み']],
+      ['ミステリと言う勿れ', 'みすてりというなかれ', ['ミステリー・SF']],
+      ['夏目友人帳', 'なつめゆうじんちょう', ['ファンタジー', '日常・コメディ']],
+      ['ゆるキャン△', 'ゆるきゃん', ['日常・コメディ']],
+      ['ぼっち・ざ・ろっく！', 'ぼっちざろっく', ['日常・コメディ']],
+      ['異世界おじさん', 'いせかいおじさん', ['ファンタジー', '日常・コメディ']],
+      ['転生したらスライムだった件', 'てんせいしたらすらいむだったけん', ['ファンタジー']],
+      ['無職転生', 'むしょくてんせい', ['ファンタジー']],
+      ['進撃の巨人', 'しんげきのきょじん', ['バトル・アクション', 'ミステリー・SF', '完結済み']],
+      ['約束のネバーランド', 'やくそくのねばーらんど', ['ミステリー・SF', '完結済み']],
+      ['プラネテス', 'ぷらねてす', ['ミステリー・SF', '完結済み']],
+      ['ヴィンランド・サガ', 'うぃんらんどさが', ['バトル・アクション']],
+      ['大ダーク', 'だいだーく', ['ミステリー・SF', 'ファンタジー']],
+      ['ドロヘドロ', 'どろへどろ', ['ファンタジー', 'ミステリー・SF', '完結済み']],
+      ['あそびあそばせ', 'あそびあそばせ', ['日常・コメディ', '完結済み']],
+      ['日常', 'にちじょう', ['日常・コメディ', '完結済み']],
+      ['からかい上手の高木さん', 'からかいじょうずのたかぎさん', ['日常・コメディ', '完結済み']],
+      ['宝石の国', 'ほうせきのくに', ['ファンタジー', 'ミステリー・SF', '完結済み']]
+    ];
+
+    const DEFAULT_ITEMS = SAMPLE_TITLES.map(([title, reading, categories], idx) => {
+      const num = idx + 1;
+      const totalVolumes = ((num * 3) % 18) + 4;
+      const ownedVolumes = [];
+      const volumePrices = {};
+      const basePrice = 500 + ((num % 5) * 44);
+
+      for (let v = 1; v <= totalVolumes; v++) {
+        if (!((num + v) % 7 === 0 && v > 2)) {
+          ownedVolumes.push(v);
+          volumePrices[v] = basePrice;
+        }
+      }
+
+      return {
+        id: String(num),
+        title,
+        reading,
+        categories: [...categories],
+        color: DEFAULT_COLOR_OPTIONS[idx % DEFAULT_COLOR_OPTIONS.length].value,
+        coverDataUrl: '',
+        totalVolumes,
+        ownedVolumes,
+        volumeCovers: {},
+        volumePrices
+      };
+    });
+
+    const totalVolumesSelect = document.getElementById('totalVolumesSelect');
+    (function initVolumeSelect() {
+      for (let i = 0; i <= 300; i++) {
+        const opt = document.createElement('option');
+        opt.value = String(i);
+        opt.textContent = i === 0 ? '未設定（0）' : `${i}巻まで`;
+        totalVolumesSelect.appendChild(opt);
+      }
+    })();
+
+    const syncStatusText = document.getElementById('syncStatusText');
+
+    function setSyncStatus(msg) {
+      syncStatusText.textContent = msg;
+    }
+
+    function isGasConfigured() {
+      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(GAS_WEB_APP_URL.trim());
+    }
+
+    function formatYen(amount) {
+      return `¥${Number(amount || 0).toLocaleString('ja-JP')}`;
+    }
+
+    function getSortKeyText(item) {
+      const reading = (item.reading || '').trim();
+      if (reading) return reading;
+      return (item.title || '').trim();
+    }
+
+    function getMangaTotalPrice(item) {
+      const prices = item.volumePrices || {};
+      const ownedSet = new Set(item.ownedVolumes || []);
+      let sum = 0;
+      for (const [volStr, rawPrice] of Object.entries(prices)) {
+        const volNum = Number(volStr);
+        const price = Number(rawPrice) || 0;
+        if (price > 0 && ownedSet.has(volNum)) {
+          sum += price;
+        }
+      }
+      return sum;
+    }
+
+    function getOwnedCount(item) {
+      return Array.isArray(item.ownedVolumes) ? item.ownedVolumes.length : 0;
+    }
+
+    function getAllShelfTotalPrice(list) {
+      return list.reduce((acc, item) => acc + getMangaTotalPrice(item), 0);
+    }
+
+    function getAllShelfOwnedVolumesCount(list) {
+      return list.reduce((acc, item) => acc + getOwnedCount(item), 0);
+    }
+
+    function loadCategoriesLocal() {
+      try {
+        const saved = localStorage.getItem(CATEGORIES_STORAGE_KEY);
+        if (saved === null) return [...DEFAULT_CATEGORIES];
+        const parsed = JSON.parse(saved);
+        return Array.isArray(parsed) ? parsed.filter((c) => typeof c === 'string' && c.trim()) : [...DEFAULT_CATEGORIES];
+      } catch {
+        return [...DEFAULT_CATEGORIES];
+      }
+    }
+
+    function saveCategoriesLocal(list) {
+      try {
+        localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function loadItemsLocal() {
+      try {
+        const saved = localStorage.getItem(ITEMS_STORAGE_KEY);
+        if (saved === null) return structuredClone(DEFAULT_ITEMS);
+        const parsed = JSON.parse(saved);
+        if (!Array.isArray(parsed)) return structuredClone(DEFAULT_ITEMS);
+        return parsed.map((it) => ({
+          ...it,
+          categories: Array.isArray(it.categories) ? it.categories : []
+        }));
+      } catch {
+        return structuredClone(DEFAULT_ITEMS);
+      }
+    }
+
+    function saveItemsLocal(list) {
+      try {
+        localStorage.setItem(ITEMS_STORAGE_KEY, JSON.stringify(list));
+      } catch {}
+    }
+
+    function buildSnapshotPayload() {
+      return {
+        items,
+        categories,
+        colorOptions
+      };
+    }
+
+    function applySnapshotPayload(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      if (Array.isArray(payload.categories)) {
+        categories = payload.categories.filter((c) => typeof c === 'string' && c.trim());
+        saveCategoriesLocal(categories);
+      }
+      if (Array.isArray(payload.colorOptions) && payload.colorOptions.length > 0) {
+        colorOptions = payload.colorOptions;
+        saveColorOptionsLocal(colorOptions);
+      }
+      if (Array.isArray(payload.items)) {
+        items = payload.items.map((it) => ({
+          ...it,
+          categories: Array.isArray(it.categories) ? it.categories : []
+        }));
+        saveItemsLocal(items);
+      }
+      const fallbackVal = getFallbackColor().value;
+      if (!getColorMap()[selectedNewColor]) {
+        selectedNewColor = fallbackVal;
+      }
+      selectedFilterCategories = new Set(
+        Array.from(selectedFilterCategories).filter((c) => categories.includes(c))
+      );
+    }
+
+    let pushQueue = Promise.resolve();
+
+    function pushToGas() {
+      saveItemsLocal(items);
+      saveCategoriesLocal(categories);
+      saveColorOptionsLocal(colorOptions);
+
+      if (!isGasConfigured()) {
+        setSyncStatus('ローカル保存のみ');
+        return Promise.resolve();
+      }
+
+      const snapshot = structuredClone(buildSnapshotPayload());
+      setSyncStatus('同期中...');
+
+      pushQueue = pushQueue.then(async () => {
+        try {
+          const res = await fetch(GAS_WEB_APP_URL.trim(), {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ data: snapshot })
+          });
+          const json = await res.json();
+          if (json && json.ok) {
+            setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
+          } else {
+            setSyncStatus('同期エラー');
+          }
+        } catch {
+          setSyncStatus('オフライン／通信エラー');
+        }
+      });
+
+      return pushQueue;
+    }
+
+    async function pullFromGas() {
+      if (!isGasConfigured()) {
+        setSyncStatus('URL未設定（ローカル表示）');
+        return;
+      }
+
+      setSyncStatus('読み込み中...');
+      try {
+        const res = await fetch(GAS_WEB_APP_URL.trim(), { method: 'GET' });
+        const json = await res.json();
+        if (!json || !json.ok) {
+          setSyncStatus('読み込みエラー');
+          return;
+        }
+        if (json.exists && json.data) {
+          applySnapshotPayload(json.data);
+          renderCategoryFilterChips();
+          renderShelves();
+          setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
+        } else {
+          await pushToGas();
+        }
+      } catch {
+        setSyncStatus('通信エラー（ローカル表示）');
+      }
+    }
+
+    function persistAllState() {
+      pushToGas();
+    }
+
+    function readImageAsResizedDataUrl(file, maxWidth = 360, maxHeight = 540, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        if (!file) return resolve('');
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            let { width, height } = img;
+            const scale = Math.min(maxWidth / width, maxHeight / height, 1);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+
+            const canvas = document.createElement('canvas');
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, width, height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.onerror = reject;
+          img.src = reader.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let categories = loadCategoriesLocal();
+    let items = loadItemsLocal();
+    let selectedFilterCategories = new Set();
+    let filterLogicMode = 'OR';
+    let currentSortMode = 'added';
+    let currentItemId = null;
+    let currentVolNum = null;
+    let pendingNewCoverUrl = '';
+    let selectedNewColor = getFallbackColor().value;
+    let selectedNewCategories = new Set();
+
+    function getFilteredItems(list) {
+      if (selectedFilterCategories.size === 0) return [...list];
+      const targetCats = Array.from(selectedFilterCategories);
+      return list.filter((item) => {
+        const itemCats = new Set(item.categories || []);
+        if (filterLogicMode === 'AND') {
+          return targetCats.every((cat) => itemCats.has(cat));
+        }
+        return targetCats.some((cat) => itemCats.has(cat));
+      });
+    }
+
+    function getSortedItems(list) {
+      const copy = [...list];
+      switch (currentSortMode) {
+        case 'title-asc':
+          return copy.sort((a, b) => getSortKeyText(a).localeCompare(getSortKeyText(b), 'ja'));
+        case 'title-desc':
+          return copy.sort((a, b) => getSortKeyText(b).localeCompare(getSortKeyText(a), 'ja'));
+        case 'price-desc':
+          return copy.sort((a, b) => getMangaTotalPrice(b) - getMangaTotalPrice(a));
+        case 'price-asc':
+          return copy.sort((a, b) => getMangaTotalPrice(a) - getMangaTotalPrice(b));
+        case 'owned-desc':
+          return copy.sort((a, b) => getOwnedCount(b) - getOwnedCount(a));
+        case 'owned-asc':
+          return copy.sort((a, b) => getOwnedCount(a) - getOwnedCount(b));
+        case 'added':
+        default:
+          return copy;
+      }
+    }
+
+    function renderCategoryFilterChips() {
+      const chipsWrap = document.getElementById('categoryFilterChips');
+      chipsWrap.innerHTML = '';
+
+      if (categories.length === 0) {
+        chipsWrap.innerHTML = '<span style="font-size:0.78rem; color:#b59f8c;">カテゴリーがありません</span>';
+        return;
+      }
+
+      categories.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isSelected = selectedFilterCategories.has(cat);
+        btn.className = `filter-chip ${isSelected ? 'is-selected' : ''}`;
+        btn.textContent = isSelected ? `✓ ${cat}` : cat;
+
+        btn.addEventListener('click', () => {
+          if (selectedFilterCategories.has(cat)) {
+            selectedFilterCategories.delete(cat);
+          } else {
+            selectedFilterCategories.add(cat);
+          }
+          renderCategoryFilterChips();
+          renderShelves();
+        });
+
+        chipsWrap.appendChild(btn);
+      });
+    }
+
+    function buildItemCategoryPicker(containerEl, activeSet, onToggle) {
+      containerEl.innerHTML = '';
+      if (categories.length === 0) {
+        containerEl.innerHTML = '<span style="font-size:0.78rem; color:#9ca3af;">カテゴリー未登録</span>';
+        return;
+      }
+
+      categories.forEach((cat) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const isActive = activeSet.has(cat);
+        btn.className = `item-cat-chip ${isActive ? 'is-active' : ''}`;
+        btn.textContent = isActive ? `✓ ${cat}` : cat;
+
+        btn.addEventListener('click', () => {
+          const nextActive = !activeSet.has(cat);
+          if (nextActive) {
+            activeSet.add(cat);
+          } else {
+            activeSet.delete(cat);
+          }
+          btn.classList.toggle('is-active', nextActive);
+          btn.textContent = nextActive ? `✓ ${cat}` : cat;
+          onToggle(cat, nextActive);
+        });
+
+        containerEl.appendChild(btn);
+      });
+    }
+
+    function formatOwnedSummary(item) {
+      const count = getOwnedCount(item);
+      if (!item.totalVolumes && count === 0) return '';
+      if (item.totalVolumes) return `${count}/${item.totalVolumes}冊`;
+      return `${count}冊`;
+    }
+
+    function getRepresentativeCover(item) {
+      if (item.coverDataUrl) return item.coverDataUrl;
+      const vols = item.ownedVolumes || [];
+      for (const v of vols) {
+        if (item.volumeCovers && item.volumeCovers[v]) {
+          return item.volumeCovers[v];
+        }
+      }
+      return '';
+    }
+
+    function createDummyCover(item) {
+      const colorMap = getColorMap();
+      const colorInfo = colorMap[item.color] || getFallbackColor();
+      const dummy = document.createElement('div');
+      dummy.className = 'dummy-cover';
+      dummy.style.background = colorInfo.coverBg;
+      dummy.style.color = colorInfo.coverText;
+
+      const mainText = document.createElement('span');
+      mainText.textContent = item.title;
+
+      const subText = document.createElement('span');
+      subText.className = 'dummy-sub';
+      subText.textContent = formatOwnedSummary(item);
+
+      dummy.appendChild(mainText);
+      dummy.appendChild(subText);
+      return dummy;
+    }
+
+    function createShelfItemElement(item) {
+      const colorMap = getColorMap();
+      const colorInfo = colorMap[item.color] || getFallbackColor();
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'item';
+      wrapper.tabIndex = 0;
+
+      const spine = document.createElement('div');
+      applySpineColorStyle(spine, colorInfo);
+
+      const spineTitle = document.createElement('span');
+      spineTitle.className = 'spine-title';
+      spineTitle.textContent = item.title;
+      spine.appendChild(spineTitle);
+
+      const summary = formatOwnedSummary(item);
+      if (summary) {
+        const tag = document.createElement('span');
+        tag.className = 'spine-tag';
+        tag.textContent = summary;
+        spine.appendChild(tag);
+      }
+
+      const coverPanel = document.createElement('div');
+      coverPanel.className = 'cover-panel';
+
+      const repCover = getRepresentativeCover(item);
+      if (repCover) {
+        const img = document.createElement('img');
+        img.src = repCover;
+        img.alt = `${item.title}の表紙`;
+        img.onerror = () => img.replaceWith(createDummyCover(item));
+        coverPanel.appendChild(img);
+      } else {
+        coverPanel.appendChild(createDummyCover(item));
+      }
+
+      wrapper.appendChild(spine);
+      wrapper.appendChild(coverPanel);
+
+      wrapper.addEventListener('mouseenter', () => {
+        const tierRect = wrapper.closest('.shelf-tier')?.getBoundingClientRect();
+        const itemRect = wrapper.getBoundingClientRect();
+        const coverWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--cover-width')) || 132;
+        if (tierRect && itemRect.right + coverWidth + 12 > tierRect.right) {
+          coverPanel.style.left = 'auto';
+          coverPanel.style.right = 'calc(100% + 4px)';
+          coverPanel.style.borderRadius = '4px 0 0 4px';
+        } else {
+          coverPanel.style.left = 'calc(100% + 4px)';
+          coverPanel.style.right = 'auto';
+          coverPanel.style.borderRadius = '0 4px 4px 0';
+        }
+      });
+
+      wrapper.addEventListener('click', () => openDetailModal(item.id));
+      wrapper.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          openDetailModal(item.id);
+        }
+      });
+
+      return wrapper;
+    }
+
+    function updateShelfSummaryBadges(visibleList) {
+      const totalVols = getAllShelfOwnedVolumesCount(visibleList);
+      const totalYen = getAllShelfTotalPrice(visibleList);
+      document.getElementById('shelfVolumeTotalBadge').textContent = `所持合計：${totalVols.toLocaleString('ja-JP')}冊`;
+      document.getElementById('shelfTotalBadge').textContent = `合計金額：${formatYen(totalYen)}`;
+
+      const statusEl = document.getElementById('filterStatusText');
+      if (selectedFilterCategories.size === 0) {
+        statusEl.textContent = `表示中：全${visibleList.length}作品`;
+      } else {
+        const names = Array.from(selectedFilterCategories).join(filterLogicMode === 'AND' ? ' かつ ' : ' または ');
+        statusEl.textContent = `絞り込み（${names}）：${visibleList.length}作品`;
+      }
+    }
+
+    function renderShelves() {
+      const container = document.getElementById('bookshelfContainer');
+      container.innerHTML = '';
+
+      const filtered = getFilteredItems(items);
+      const sorted = getSortedItems(filtered);
+      updateShelfSummaryBadges(sorted);
+
+      if (sorted.length === 0) {
+        const tier = document.createElement('section');
+        tier.className = 'shelf-tier';
+        const msg = selectedFilterCategories.size > 0
+          ? '条件に一致する本がありません'
+          : 'まだ本がありません';
+        tier.innerHTML = `
+          <div class="shelf-tier-header"><span>▼ 1段目</span><span>0作品</span></div>
+          <div class="empty-msg">${msg}</div>
+        `;
+        container.appendChild(tier);
+        return;
+      }
+
+      const shelfInnerWidth = Math.max(200, container.clientWidth - 76);
+      const spineW = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--spine-width')) || 44;
+      const gapW = 4;
+      const maxPerTier = Math.max(1, Math.floor((shelfInnerWidth + gapW) / (spineW + gapW)));
+
+      const tiers = [];
+      for (let i = 0; i < sorted.length; i += maxPerTier) {
+        tiers.push(sorted.slice(i, i + maxPerTier));
+      }
+
+      tiers.forEach((slice, tIdx) => {
+        const tierEl = document.createElement('section');
+        tierEl.className = 'shelf-tier';
+
+        const headerEl = document.createElement('div');
+        headerEl.className = 'shelf-tier-header';
+        headerEl.innerHTML = `<span>▼ ${tIdx + 1}段目</span><span>${slice.length}作品</span>`;
+
+        const booksEl = document.createElement('div');
+        booksEl.className = 'shelf-tier-books';
+        slice.forEach((it) => booksEl.appendChild(createShelfItemElement(it)));
+
+        tierEl.appendChild(headerEl);
+        tierEl.appendChild(booksEl);
+        container.appendChild(tierEl);
+      });
+    }
+
+    document.getElementById('syncNowBtn').addEventListener('click', () => {
+      pullFromGas();
+    });
+
+    // 絞り込み制御
+    const filterLogicBtn = document.getElementById('filterLogicBtn');
+    filterLogicBtn.addEventListener('click', () => {
+      filterLogicMode = filterLogicMode === 'OR' ? 'AND' : 'OR';
+      filterLogicBtn.textContent = `条件：${filterLogicMode}`;
+      renderShelves();
+    });
+
+    document.getElementById('clearCategoryFilterBtn').addEventListener('click', () => {
+      selectedFilterCategories.clear();
+      renderCategoryFilterChips();
+      renderShelves();
+    });
+
+    // 設定モーダル（クリックでカテゴリー追加・削除＆背表紙色の追加・削除＆データ操作）
+    const settingsModal = document.getElementById('settingsModal');
+    const newCategoryInput = document.getElementById('newCategoryInput');
+    const categoryDeleteList = document.getElementById('categoryDeleteList');
+    const newColorPickerInput = document.getElementById('newColorPickerInput');
+    const colorDeleteList = document.getElementById('colorDeleteList');
+
+    function renderCategoryDeleteList() {
+      categoryDeleteList.innerHTML = '';
+      if (categories.length === 0) {
+        categoryDeleteList.innerHTML = '<span style="font-size:0.78rem; color:#cbb8a6;">カテゴリーはありません</span>';
+        return;
+      }
+
+      categories.forEach((cat, idx) => {
+        const chip = document.createElement('button');
+        chip.type = 'button';
+        chip.className = 'cat-delete-chip';
+        chip.title = `クリックして「${cat}」を削除`;
+        chip.innerHTML = `<span>${cat}</span><span class="cat-delete-x">×</span>`;
+
+        chip.addEventListener('click', () => {
+          const targetCat = categories[idx];
+          categories.splice(idx, 1);
+          items.forEach((it) => {
+            if (Array.isArray(it.categories)) {
+              it.categories = it.categories.filter((c) => c !== targetCat);
+            }
+          });
+          selectedFilterCategories.delete(targetCat);
+          selectedNewCategories.delete(targetCat);
+          persistAllState();
+          renderCategoryDeleteList();
+          renderCategoryFilterChips();
+          renderShelves();
+        });
+
+        categoryDeleteList.appendChild(chip);
+      });
+    }
+
+    function renderColorDeleteList() {
+      colorDeleteList.innerHTML = '';
+      if (colorOptions.length === 0) {
+        colorDeleteList.innerHTML = '<span style="grid-column:1/-1; font-size:0.78rem; color:#cbb8a6;">色がありません</span>';
+        return;
+      }
+
+      colorOptions.forEach((optInfo, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'color-manage-chip';
+        btn.style.backgroundColor = optInfo.swatchBg;
+        btn.style.color = optInfo.checkColor;
+        btn.title = `クリックして「${optInfo.label}」を削除`;
+        btn.setAttribute('aria-label', `${optInfo.label}を削除`);
+
+        btn.addEventListener('click', () => {
+          const removed = colorOptions[idx];
+          colorOptions.splice(idx, 1);
+          const fallbackVal = getFallbackColor().value;
+          if (selectedNewColor === removed.value) {
+            selectedNewColor = fallbackVal;
+          }
+          items.forEach((it) => {
+            if (it.color === removed.value) {
+              it.color = fallbackVal;
+            }
+          });
+          persistAllState();
+          renderColorDeleteList();
+          renderShelves();
+        });
+
+        colorDeleteList.appendChild(btn);
+      });
+    }
+
+    function handleAddCategory() {
+      const name = newCategoryInput.value.trim();
+      if (!name || categories.includes(name)) return;
+      categories.push(name);
+      persistAllState();
+      newCategoryInput.value = '';
+      renderCategoryDeleteList();
+      renderCategoryFilterChips();
+    }
+
+    function handleAddColor() {
+      const hex = newColorPickerInput.value;
+      if (!hex) return;
+      const newOpt = createCustomColorOption(hex);
+      colorOptions.push(newOpt);
+      selectedNewColor = newOpt.value;
+      persistAllState();
+      renderColorDeleteList();
+    }
+
+    document.getElementById('openSettingsBtn').addEventListener('click', () => {
+      newCategoryInput.value = '';
+      renderCategoryDeleteList();
+      renderColorDeleteList();
+      settingsModal.classList.add('is-open');
+    });
+
+    document.getElementById('addCategoryBtn').addEventListener('click', handleAddCategory);
+    newCategoryInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        handleAddCategory();
+      }
+    });
+
+    document.getElementById('addColorBtn').addEventListener('click', handleAddColor);
+
+    function closeSettingsModal() {
+      settingsModal.classList.remove('is-open');
+    }
+
+    document.getElementById('closeSettingsBtn').addEventListener('click', closeSettingsModal);
+    document.getElementById('doneSettingsBtn').addEventListener('click', closeSettingsModal);
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) closeSettingsModal();
+    });
+
+    let resizeTimer = null;
+    window.addEventListener('resize', () => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(renderShelves, 100);
+    });
+
+    document.getElementById('sortSelect').addEventListener('change', (e) => {
+      currentSortMode = e.target.value;
+      renderShelves();
+    });
+
+    // 1. 新規本追加モーダル
+    const addItemModal = document.getElementById('addItemModal');
+    const addItemForm = document.getElementById('addItemForm');
+    const newCoverFile = document.getElementById('newCoverFile');
+    const newColorPicker = document.getElementById('newColorPicker');
+    const newItemCategoryPicker = document.getElementById('newItemCategoryPicker');
+
+    document.getElementById('openAddItemBtn').addEventListener('click', () => {
+      pendingNewCoverUrl = '';
+      selectedNewColor = getFallbackColor().value;
+      selectedNewCategories = new Set();
+      addItemForm.reset();
+      buildItemCategoryPicker(newItemCategoryPicker, selectedNewCategories, () => {});
+      buildColorSwatchPicker(newColorPicker, selectedNewColor, (val) => {
+        selectedNewColor = val;
+      });
+      document.getElementById('newCoverPreviewBox').style.display = 'none';
+      addItemModal.classList.add('is-open');
+      document.getElementById('newTitle').focus();
+    });
+
+    function closeAddItemModal() {
+      addItemModal.classList.remove('is-open');
+    }
+
+    document.getElementById('closeAddItemBtn').addEventListener('click', closeAddItemModal);
+    document.getElementById('cancelAddItemBtn').addEventListener('click', closeAddItemModal);
+    addItemModal.addEventListener('click', (e) => {
+      if (e.target === addItemModal) closeAddItemModal();
+    });
+
+    newCoverFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) {
+        pendingNewCoverUrl = '';
+        document.getElementById('newCoverPreviewBox').style.display = 'none';
+        return;
+      }
+      pendingNewCoverUrl = await readImageAsResizedDataUrl(file);
+      document.getElementById('newCoverPreviewImg').src = pendingNewCoverUrl;
+      document.getElementById('newCoverPreviewName').textContent = file.name;
+      document.getElementById('newCoverPreviewBox').style.display = 'flex';
+    });
+
+    addItemForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const title = document.getElementById('newTitle').value.trim();
+      if (!title) return;
+
+      const created = {
+        id: String(Date.now()) + '-' + Math.random().toString(36).slice(2, 6),
+        title,
+        reading: '',
+        categories: Array.from(selectedNewCategories),
+        color: selectedNewColor,
+        coverDataUrl: pendingNewCoverUrl || '',
+        totalVolumes: 0,
+        ownedVolumes: [],
+        volumeCovers: {},
+        volumePrices: {}
+      };
+
+      items.push(created);
+      persistAllState();
+      renderShelves();
+      closeAddItemModal();
+      openDetailModal(created.id);
+    });
+
+    // 2. 本詳細＆編集モーダル
+    const detailModal = document.getElementById('detailModal');
+    const detailModalTitleEl = document.getElementById('detailModalTitle');
+    const volumeEditorBox = document.getElementById('volumeEditorBox');
+    const toggleVolumeEditorBtn = document.getElementById('toggleVolumeEditorBtn');
+    const editMangaTitleInput = document.getElementById('editMangaTitleInput');
+    const editMangaReadingInput = document.getElementById('editMangaReadingInput');
+    const editItemCategoryPicker = document.getElementById('editItemCategoryPicker');
+    const editColorPicker = document.getElementById('editColorPicker');
+    const volumeChecklist = document.getElementById('volumeChecklist');
+    const volumesShelfGrid = document.getElementById('volumesShelfGrid');
+    const hoverCoverThumb = document.getElementById('hoverCoverThumb');
+    const hoverCoverStatus = document.getElementById('hoverCoverStatus');
+    const editHoverCoverFile = document.getElementById('editHoverCoverFile');
+    const clearHoverCoverBtn = document.getElementById('clearHoverCoverBtn');
+    const mangaDetailVolumeTotalText = document.getElementById('mangaDetailVolumeTotalText');
+    const mangaDetailTotalText = document.getElementById('mangaDetailTotalText');
+
+    function getCurrentItem() {
+      return items.find((it) => it.id === currentItemId) || null;
+    }
+
+    function updateMangaDetailSummary(item) {
+      const owned = getOwnedCount(item);
+      const total = Number(item.totalVolumes) || 0;
+      mangaDetailVolumeTotalText.textContent = total > 0
+        ? `所持巻数：${owned}冊 / 全${total}巻`
+        : `所持巻数：${owned}冊`;
+      mangaDetailTotalText.textContent = `合計金額：${formatYen(getMangaTotalPrice(item))}`;
+    }
+
+    function renderHoverCoverEditor(item) {
+      hoverCoverThumb.innerHTML = '';
+      if (item.coverDataUrl) {
+        const img = document.createElement('img');
+        img.src = item.coverDataUrl;
+        img.alt = `${item.title}のホバー表紙`;
+        hoverCoverThumb.appendChild(img);
+        hoverCoverStatus.textContent = '表紙が設定されています（新しい画像を選ぶと上書きできます）';
+        clearHoverCoverBtn.style.display = 'inline-block';
+      } else {
+        hoverCoverThumb.textContent = '未設定';
+        hoverCoverStatus.textContent = '表紙は未設定です（フォルダから画像を追加できます）';
+        clearHoverCoverBtn.style.display = 'none';
+      }
+    }
+
+    function openDetailModal(itemId) {
+      const item = items.find((it) => it.id === itemId);
+      if (!item) return;
+      currentItemId = item.id;
+      editHoverCoverFile.value = '';
+
+      const colorMap = getColorMap();
+      const activeColor = colorMap[item.color] ? item.color : getFallbackColor().value;
+      detailModalTitleEl.textContent = item.title;
+      editMangaTitleInput.value = item.title || '';
+      editMangaReadingInput.value = item.reading || '';
+
+      const itemCatSet = new Set(item.categories || []);
+      buildItemCategoryPicker(editItemCategoryPicker, itemCatSet, () => {
+        const current = getCurrentItem();
+        if (!current) return;
+        current.categories = Array.from(itemCatSet);
+        persistAllState();
+        if (selectedFilterCategories.size > 0) {
+          renderShelves();
+        }
+      });
+
+      buildColorSwatchPicker(editColorPicker, activeColor, (val) => {
+        const current = getCurrentItem();
+        if (!current) return;
+        current.color = val;
+        persistAllState();
+        renderShelves();
+      });
+      totalVolumesSelect.value = String(item.totalVolumes || 0);
+
+      updateMangaDetailSummary(item);
+      renderHoverCoverEditor(item);
+      renderChecklistAndVolCards(item);
+      detailModal.classList.add('is-open');
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.remove('is-open');
+      volumeEditorBox.classList.remove('is-open');
+      toggleVolumeEditorBtn.classList.remove('is-active');
+      toggleVolumeEditorBtn.textContent = '編集';
+      currentItemId = null;
+    }
+
+    toggleVolumeEditorBtn.addEventListener('click', () => {
+      const willOpen = !volumeEditorBox.classList.contains('is-open');
+      volumeEditorBox.classList.toggle('is-open', willOpen);
+      toggleVolumeEditorBtn.classList.toggle('is-active', willOpen);
+      toggleVolumeEditorBtn.textContent = willOpen ? '編集を閉じる' : '編集';
+    });
+
+    editMangaTitleInput.addEventListener('input', () => {
+      const item = getCurrentItem();
+      if (!item) return;
+      const trimmed = editMangaTitleInput.value.trim();
+      item.title = trimmed || item.title;
+      detailModalTitleEl.textContent = item.title;
+      persistAllState();
+      renderShelves();
+    });
+
+    editMangaReadingInput.addEventListener('input', () => {
+      const item = getCurrentItem();
+      if (!item) return;
+      item.reading = editMangaReadingInput.value.trim();
+      persistAllState();
+      if (currentSortMode === 'title-asc' || currentSortMode === 'title-desc') {
+        renderShelves();
+      }
+    });
+
+    editHoverCoverFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const item = getCurrentItem();
+      if (!item) return;
+
+      const resized = await readImageAsResizedDataUrl(file);
+      item.coverDataUrl = resized;
+      persistAllState();
+      renderHoverCoverEditor(item);
+      renderShelves();
+      editHoverCoverFile.value = '';
+    });
+
+    clearHoverCoverBtn.addEventListener('click', () => {
+      const item = getCurrentItem();
+      if (!item || !item.coverDataUrl) return;
+      item.coverDataUrl = '';
+      persistAllState();
+      renderHoverCoverEditor(item);
+      renderShelves();
+    });
+
+    totalVolumesSelect.addEventListener('change', () => {
+      const item = getCurrentItem();
+      if (!item) return;
+      const nextTotal = Number(totalVolumesSelect.value) || 0;
+      item.totalVolumes = nextTotal;
+      item.ownedVolumes = (item.ownedVolumes || []).filter((n) => n <= nextTotal);
+      persistAllState();
+      updateMangaDetailSummary(item);
+      renderChecklistAndVolCards(item);
+      renderShelves();
+    });
+
+    function renderChecklistAndVolCards(item) {
+      const total = Number(item.totalVolumes) || 0;
+      const ownedSet = new Set(item.ownedVolumes || []);
+      const prices = item.volumePrices || {};
+
+      volumeChecklist.innerHTML = '';
+      if (total === 0) {
+        volumeChecklist.innerHTML = '<div style="font-size:0.8rem; color:#6b7280;">上の「巻数」から 1〜300 を選ぶとチェックリストが出ます</div>';
+      } else {
+        for (let v = 1; v <= total; v++) {
+          const box = document.createElement('div');
+          box.className = 'vol-check-item';
+
+          const topRow = document.createElement('label');
+          topRow.className = 'vol-check-top';
+
+          const numSpan = document.createElement('span');
+          numSpan.className = 'vol-check-num';
+          numSpan.textContent = `${v}巻`;
+
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = ownedSet.has(v);
+          cb.addEventListener('change', () => {
+            const set = new Set(item.ownedVolumes || []);
+            if (cb.checked) {
+              set.add(v);
+            } else {
+              set.delete(v);
+            }
+            item.ownedVolumes = Array.from(set).sort((a, b) => a - b);
+            persistAllState();
+            updateMangaDetailSummary(item);
+            renderVolCardsOnly(item);
+            renderShelves();
+          });
+
+          const priceInput = document.createElement('input');
+          priceInput.type = 'number';
+          priceInput.className = 'vol-mini-price';
+          priceInput.min = '0';
+          priceInput.step = '1';
+          priceInput.placeholder = '円';
+          priceInput.title = `${v}巻の購入金額（円）`;
+          priceInput.value = prices[v] ? String(prices[v]) : '';
+          priceInput.addEventListener('input', () => {
+            if (!item.volumePrices) item.volumePrices = {};
+            const val = Number(priceInput.value);
+            if (priceInput.value === '' || !Number.isFinite(val) || val <= 0) {
+              delete item.volumePrices[v];
+            } else {
+              item.volumePrices[v] = Math.round(val);
+            }
+            persistAllState();
+            updateMangaDetailSummary(item);
+            renderVolCardsOnly(item);
+            renderShelves();
+          });
+
+          topRow.appendChild(numSpan);
+          topRow.appendChild(cb);
+          box.appendChild(topRow);
+          box.appendChild(priceInput);
+          volumeChecklist.appendChild(box);
+        }
+      }
+
+      renderVolCardsOnly(item);
+    }
+
+    function renderVolCardsOnly(item) {
+      const total = Number(item.totalVolumes) || 0;
+      const ownedSet = new Set(item.ownedVolumes || []);
+      const volCovers = item.volumeCovers || {};
+      const volPrices = item.volumePrices || {};
+
+      volumesShelfGrid.innerHTML = '';
+
+      const extraVols = new Set([
+        ...Object.keys(volCovers).map(Number).filter((n) => n > total && volCovers[n]),
+        ...Object.keys(volPrices).map(Number).filter((n) => n > total && Number(volPrices[n]) > 0)
+      ]);
+
+      const displayNumbers = [];
+      for (let v = 1; v <= total; v++) displayNumbers.push(v);
+      Array.from(extraVols).sort((a, b) => a - b).forEach((v) => displayNumbers.push(v));
+
+      if (displayNumbers.length === 0) {
+        volumesShelfGrid.innerHTML = '<div style="font-size:0.82rem; color:#78716c;">右上の「編集」を押して巻数を選び、持っている巻にチェックを入れるとここに並びます</div>';
+        return;
+      }
+
+      displayNumbers.forEach((v) => {
+        const isOwned = ownedSet.has(v);
+        const coverSrc = volCovers[v] || '';
+        const priceVal = Number(volPrices[v]) || 0;
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = `vol-card ${isOwned ? '' : 'is-unchecked'}`;
+        card.title = `${v}巻（クリックで表紙画像や購入金額を追加・変更）`;
+
+        if (coverSrc) {
+          const img = document.createElement('img');
+          img.src = coverSrc;
+          img.alt = `${item.title} ${v}巻の表紙`;
+          card.appendChild(img);
+
+          const badge = document.createElement('span');
+          badge.className = 'vol-card-badge';
+          badge.textContent = priceVal > 0 ? `${v}巻 ¥${priceVal.toLocaleString('ja-JP')}` : `${v}巻`;
+          card.appendChild(badge);
+        } else {
+          const numEl = document.createElement('span');
+          numEl.className = 'vol-card-num';
+          numEl.textContent = `${v}巻`;
+
+          const priceEl = document.createElement('span');
+          priceEl.className = 'vol-card-price';
+          priceEl.textContent = priceVal > 0 ? formatYen(priceVal) : (isOwned ? '＋表紙/金額' : '未チェック');
+
+          card.appendChild(numEl);
+          card.appendChild(priceEl);
+        }
+
+        card.addEventListener('click', () => openVolCoverModal(item.id, v));
+        volumesShelfGrid.appendChild(card);
+      });
+    }
+
+    // 3. 各巻の表紙画像・購入金額を追加・変更モーダル
+    const volCoverModal = document.getElementById('volCoverModal');
+    const volCoverFileInput = document.getElementById('volCoverFileInput');
+    const volPriceInput = document.getElementById('volPriceInput');
+    const volCoverPreviewWrap = document.getElementById('volCoverPreviewWrap');
+
+    function openVolCoverModal(itemId, volNum) {
+      const item = items.find((it) => it.id === itemId);
+      if (!item) return;
+
+      currentItemId = itemId;
+      currentVolNum = volNum;
+      volCoverFileInput.value = '';
+
+      const currentPrice = item.volumePrices?.[volNum];
+      volPriceInput.value = currentPrice ? String(currentPrice) : '';
+
+      document.getElementById('volCoverModalTitle').textContent = `${item.title} — ${volNum}巻`;
+      refreshVolCoverPreview(item.volumeCovers?.[volNum] || '');
+      volCoverModal.classList.add('is-open');
+    }
+
+    function refreshVolCoverPreview(dataUrl) {
+      volCoverPreviewWrap.innerHTML = '';
+      if (dataUrl) {
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.alt = '登録中の表紙';
+        const note = document.createElement('span');
+        note.className = 'preview-note';
+        note.textContent = '表紙が設定されています';
+        volCoverPreviewWrap.appendChild(img);
+        volCoverPreviewWrap.appendChild(note);
+      } else {
+        const note = document.createElement('span');
+        note.className = 'preview-note';
+        note.textContent = '表紙画像は未設定です（上のファイル選択から追加できます）';
+        volCoverPreviewWrap.appendChild(note);
+      }
+    }
+
+    function closeVolCoverModal() {
+      volCoverModal.classList.remove('is-open');
+      currentVolNum = null;
+    }
+
+    volCoverFileInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file || !currentItemId || currentVolNum == null) return;
+      const item = getCurrentItem();
+      if (!item) return;
+
+      const resized = await readImageAsResizedDataUrl(file);
+      if (!item.volumeCovers) item.volumeCovers = {};
+      item.volumeCovers[currentVolNum] = resized;
+
+      const set = new Set(item.ownedVolumes || []);
+      set.add(currentVolNum);
+      item.ownedVolumes = Array.from(set).sort((a, b) => a - b);
+      if ((item.totalVolumes || 0) < currentVolNum) {
+        item.totalVolumes = currentVolNum;
+        totalVolumesSelect.value = String(currentVolNum);
+      }
+
+      persistAllState();
+      refreshVolCoverPreview(resized);
+      updateMangaDetailSummary(item);
+      renderChecklistAndVolCards(item);
+      renderShelves();
+    });
+
+    document.getElementById('saveVolDetailBtn').addEventListener('click', () => {
+      const item = getCurrentItem();
+      if (!item || currentVolNum == null) return;
+
+      if (!item.volumePrices) item.volumePrices = {};
+      const val = Number(volPriceInput.value);
+      if (volPriceInput.value === '' || !Number.isFinite(val) || val <= 0) {
+        delete item.volumePrices[currentVolNum];
+      } else {
+        item.volumePrices[currentVolNum] = Math.round(val);
+        const set = new Set(item.ownedVolumes || []);
+        set.add(currentVolNum);
+        item.ownedVolumes = Array.from(set).sort((a, b) => a - b);
+        if ((item.totalVolumes || 0) < currentVolNum) {
+          item.totalVolumes = currentVolNum;
+          totalVolumesSelect.value = String(currentVolNum);
+        }
+      }
+
+      persistAllState();
+      updateMangaDetailSummary(item);
+      renderChecklistAndVolCards(item);
+      renderShelves();
+      closeVolCoverModal();
+    });
+
+    document.getElementById('removeVolCoverBtn').addEventListener('click', () => {
+      const item = getCurrentItem();
+      if (!item || currentVolNum == null) return;
+      if (item.volumeCovers && item.volumeCovers[currentVolNum]) {
+        delete item.volumeCovers[currentVolNum];
+        persistAllState();
+        refreshVolCoverPreview('');
+        renderChecklistAndVolCards(item);
+        renderShelves();
+      }
+    });
+
+    document.getElementById('closeVolCoverModalBtn').addEventListener('click', closeVolCoverModal);
+    volCoverModal.addEventListener('click', (e) => {
+      if (e.target === volCoverModal) closeVolCoverModal();
+    });
+
+    document.getElementById('deleteCurrentItemBtn').addEventListener('click', () => {
+      const item = getCurrentItem();
+      if (!item) return;
+      if (!confirm(`「${item.title}」を棚から削除しますか？`)) return;
+      items = items.filter((it) => it.id !== item.id);
+      persistAllState();
+      renderShelves();
+      closeDetailModal();
+    });
+
+    document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+    document.getElementById('doneDetailModalBtn').addEventListener('click', closeDetailModal);
+    detailModal.addEventListener('click', (e) => {
+      if (e.target === detailModal) closeDetailModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (volCoverModal.classList.contains('is-open')) {
+          closeVolCoverModal();
+        } else if (detailModal.classList.contains('is-open')) {
+          closeDetailModal();
+        } else if (addItemModal.classList.contains('is-open')) {
+          closeAddItemModal();
+        } else if (settingsModal.classList.contains('is-open')) {
+          closeSettingsModal();
+        }
+      }
+    });
+
+    document.getElementById('resetSampleBtn').addEventListener('click', () => {
+      if (!confirm('初期サンプルに戻しますか？現在の内容は上書きされます。')) return;
+      categories = [...DEFAULT_CATEGORIES];
+      colorOptions = structuredClone(DEFAULT_COLOR_OPTIONS);
+      items = structuredClone(DEFAULT_ITEMS);
+      selectedFilterCategories.clear();
+      selectedNewColor = getFallbackColor().value;
+      persistAllState();
+      renderCategoryFilterChips();
+      renderCategoryDeleteList();
+      renderColorDeleteList();
+      renderShelves();
+    });
+
+    document.getElementById('clearAllBtn').addEventListener('click', () => {
+      if (!confirm('棚の本をすべて削除しますか？')) return;
+      items = [];
+      persistAllState();
+      renderShelves();
+    });
+
+    renderCategoryFilterChips();
+    renderShelves();
+    pullFromGas();
+  </script>
+
+</body>
+</html>
