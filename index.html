@@ -1729,16 +1729,17 @@
 
     function applySnapshotPayload(payload) {
       if (!payload || typeof payload !== 'object') return;
-      if (Array.isArray(payload.categories)) {
-        categories = payload.categories.filter((c) => typeof c === 'string' && c.trim());
+      const source = payload.data && typeof payload.data === 'object' ? payload.data : payload;
+      if (Array.isArray(source.categories)) {
+        categories = source.categories.filter((c) => typeof c === 'string' && c.trim());
         saveCategoriesLocal(categories);
       }
-      if (Array.isArray(payload.colorOptions) && payload.colorOptions.length > 0) {
-        colorOptions = payload.colorOptions;
+      if (Array.isArray(source.colorOptions) && source.colorOptions.length > 0) {
+        colorOptions = source.colorOptions;
         saveColorOptionsLocal(colorOptions);
       }
-      if (Array.isArray(payload.items)) {
-        items = payload.items.map((it) => ({
+      if (Array.isArray(source.items)) {
+        items = source.items.map((it) => ({
           ...it,
           categories: Array.isArray(it.categories) ? it.categories : []
         }));
@@ -1773,10 +1774,15 @@
           const res = await fetch(GAS_WEB_APP_URL.trim(), {
             method: 'POST',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ data: snapshot })
+            body: JSON.stringify({ payload: snapshot })
           });
           const json = await res.json();
           if (json && json.ok) {
+            if (json.payload) {
+              applySnapshotPayload(json.payload);
+              renderCategoryFilterChips();
+              renderShelves();
+            }
             setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
           } else {
             setSyncStatus('同期エラー');
@@ -1803,8 +1809,9 @@
           setSyncStatus('読み込みエラー');
           return;
         }
-        if (json.exists && json.data) {
-          applySnapshotPayload(json.data);
+        const remoteData = json.payload || json.data || null;
+        if (remoteData) {
+          applySnapshotPayload(remoteData);
           renderCategoryFilterChips();
           renderShelves();
           setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
@@ -2021,6 +2028,7 @@
         const img = document.createElement('img');
         img.src = repCover;
         img.alt = `${item.title}の表紙`;
+        img.referrerPolicy = 'no-referrer';
         img.onerror = () => img.replaceWith(createDummyCover(item));
         coverPanel.appendChild(img);
       } else {
@@ -2381,6 +2389,7 @@
         const img = document.createElement('img');
         img.src = item.coverDataUrl;
         img.alt = `${item.title}のホバー表紙`;
+        img.referrerPolicy = 'no-referrer';
         hoverCoverThumb.appendChild(img);
         hoverCoverStatus.textContent = '表紙が設定されています（新しい画像を選ぶと上書きできます）';
         clearHoverCoverBtn.style.display = 'inline-block';
@@ -2605,6 +2614,7 @@
           const img = document.createElement('img');
           img.src = coverSrc;
           img.alt = `${item.title} ${v}巻の表紙`;
+          img.referrerPolicy = 'no-referrer';
           card.appendChild(img);
 
           const badge = document.createElement('span');
@@ -2657,6 +2667,7 @@
         const img = document.createElement('img');
         img.src = dataUrl;
         img.alt = '登録中の表紙';
+        img.referrerPolicy = 'no-referrer';
         const note = document.createElement('span');
         note.className = 'preview-note';
         note.textContent = '表紙が設定されています';
