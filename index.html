@@ -1765,9 +1765,13 @@
       }
     }
 
+    let stateRevision = 0;
     let pushQueue = Promise.resolve();
 
     function pushToGas() {
+      stateRevision += 1;
+      const sentRevision = stateRevision;
+
       saveItemsLocal(items);
       saveCategoriesLocal(categories);
       saveColorOptionsLocal(colorOptions);
@@ -1792,19 +1796,19 @@
           const json = safeParseJsonText(rawText);
 
           if (!json || json.ok === false) {
-            setSyncStatus('同期エラー');
+            if (sentRevision === stateRevision) {
+              setSyncStatus('同期エラー');
+            }
             return;
           }
 
-          if (json.payload) {
-            applySnapshotPayload(json.payload);
-            renderCategoryFilterChips();
-            renderShelves();
+          if (sentRevision === stateRevision) {
+            setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
           }
-
-          setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
         } catch {
-          setSyncStatus('オフライン／通信エラー');
+          if (sentRevision === stateRevision) {
+            setSyncStatus('オフライン／通信エラー');
+          }
         }
       });
 
@@ -1817,6 +1821,7 @@
         return;
       }
 
+      const revAtStart = stateRevision;
       setSyncStatus('読み込み中...');
       try {
         const res = await fetch(GAS_WEB_APP_URL.trim(), {
@@ -1832,9 +1837,19 @@
         }
         const remoteData = json.payload || json.data || null;
         if (remoteData && Array.isArray(remoteData.items)) {
-          applySnapshotPayload(remoteData);
-          renderCategoryFilterChips();
-          renderShelves();
+          if (stateRevision === revAtStart) {
+            applySnapshotPayload(remoteData);
+            renderCategoryFilterChips();
+            renderShelves();
+            if (currentItemId) {
+              const reopened = items.find((it) => it.id === currentItemId);
+              if (reopened) {
+                updateMangaDetailSummary(reopened);
+                renderHoverCoverEditor(reopened);
+                renderChecklistAndVolCards(reopened);
+              }
+            }
+          }
           setSyncStatus(json.updatedAt ? `共有済 (${json.updatedAt})` : '共有済');
         } else {
           await pushToGas();
